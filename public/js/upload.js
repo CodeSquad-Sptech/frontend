@@ -79,8 +79,9 @@ async function enviarArquivo(arquivo) {
         return;
     }
 
-    if (!arquivo.name.toLowerCase().endsWith(".xlsx")) {
-        mostrarMensagem("Selecione um arquivo XLSX.", true);
+    const nomeArquivo = arquivo.name.toLowerCase();
+    if (!nomeArquivo.endsWith(".xlsx") && !nomeArquivo.endsWith(".csv")) {
+        mostrarMensagem("Selecione um arquivo XLSX ou CSV.", true);
         return;
     }
 

@@ -10,19 +10,48 @@ const receber = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: TAMANHO_MAXIMO, files: 1 },
     fileFilter: function (req, file, callback) {
-        callback(null, file.originalname.toLowerCase().endsWith(".xlsx"));
+        const nomeArquivo = file.originalname.toLowerCase();
+        callback(null, nomeArquivo.endsWith(".xlsx") || nomeArquivo.endsWith(".csv"));
     }
 }).single("arquivo");
 
-function chaveDaImportacao(fkInstituicao, idImportacao) {
-    return fkInstituicao + "/importacao-" + idImportacao + ".xlsx";
+function chaveDaImportacao(fkInstituicao, idImportacao, extensao) {
+    return fkInstituicao + "/importacao-" + idImportacao + "." + extensao;
 }
 
 async function enviar(req, res) {
     const arquivo = req.file;
+    const extensao = arquivo && arquivo.originalname.toLowerCase().endsWith(".csv")
+        ? "csv"
+        : "xlsx";
 
-    if (!arquivo || arquivo.buffer.subarray(0, 2).toString() !== "PK") {
-        return res.status(400).send("Envie um arquivo .xlsx de até 10 MB.");
+    if (!arquivo) {
+        return res.status(400).send("Envie um arquivo .xlsx ou .csv de até 10 MB.");
+    }
+
+    if (extensao === "xlsx" && arquivo.buffer.subarray(0, 2).toString() !== "PK") {
+        return res.status(400).send("Envie um arquivo .xlsx ou .csv de até 10 MB.");
+    }
+
+    if (extensao === "csv") {
+        const inicio = arquivo.buffer.subarray(0, 1024);
+        const primeiraLinhaFim = arquivo.buffer.indexOf(0x0a);
+        const primeiraLinhaBuffer = arquivo.buffer.subarray(
+            0,
+            primeiraLinhaFim === -1 ? arquivo.buffer.length : primeiraLinhaFim
+        );
+        let primeiraLinha = primeiraLinhaBuffer.toString("utf8").replace(/\r$/, "");
+        if (primeiraLinha.charCodeAt(0) === 0xFEFF) {
+            primeiraLinha = primeiraLinha.slice(1);
+        }
+
+        if (inicio.includes(0x00)) {
+            return res.status(400).send("O CSV não pode conter bytes nulos nos primeiros 1024 bytes.");
+        }
+
+        if (primeiraLinha.split(",").length !== 53) {
+            return res.status(400).send("O CSV precisa ter 53 colunas separadas por vírgula.");
+        }
     }
 
     if (!process.env.S3_BUCKET) {
@@ -42,9 +71,9 @@ async function enviar(req, res) {
                 client: s3,
                 params: {
                     Bucket: process.env.S3_BUCKET,
-                    Key: chaveDaImportacao(req.sessao.fkInstituicao, idImportacao),
+                    Key: chaveDaImportacao(req.sessao.fkInstituicao, idImportacao, extensao),
                     Body: arquivo.buffer,
-                    ContentType: TIPO_XLSX
+                    ContentType: extensao === "csv" ? "text/csv" : TIPO_XLSX
                 }
             }).done();
         } catch (erro) {
