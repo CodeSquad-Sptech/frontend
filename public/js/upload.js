@@ -56,9 +56,10 @@ async function carregarArquivos() {
         }
 
         listaArquivos.innerHTML = arquivos.map(function (arquivo) {
+            const tipoArquivo = arquivo.nomeArquivo.toLowerCase().endsWith(".csv") ? "CSV" : "XLS";
             return `
                 <div class="arquivo">
-                    <div class="icone-arquivo">XLS</div>
+                    <div class="icone-arquivo">${tipoArquivo}</div>
                     <div class="informacoes">
                         <strong>${escaparHtml(arquivo.nomeArquivo)}</strong>
                         <span>${escaparHtml(formatarData(arquivo.dataImportacao))}</span>
@@ -81,7 +82,7 @@ async function enviarArquivo(arquivo) {
 
     const nomeArquivo = arquivo.name.toLowerCase();
     if (!nomeArquivo.endsWith(".xlsx") && !nomeArquivo.endsWith(".csv")) {
-        mostrarMensagem("Selecione um arquivo XLSX ou CSV.", true);
+        mostrarMensagem("Formato não aceito. Envie um arquivo .xlsx ou .csv.", true);
         return;
     }
 
@@ -128,6 +129,14 @@ async function enviarArquivo(arquivo) {
     }
 }
 
+window.addEventListener("dragover", function (evento) {
+    evento.preventDefault();
+});
+
+window.addEventListener("drop", function (evento) {
+    evento.preventDefault();
+});
+
 if (usuarioAdministrador) {
     botaoEscolherArquivo.addEventListener("click", function () {
         arquivoUpload.click();
@@ -152,7 +161,18 @@ if (usuarioAdministrador) {
     });
 
     areaEnvioArquivo.addEventListener("drop", function (evento) {
-        enviarArquivo(evento.dataTransfer.files[0]);
+        const arquivos = evento.dataTransfer.files;
+        if (!arquivos || arquivos.length === 0) {
+            mostrarMensagem("Nenhum arquivo foi recebido. Tente arrastar de novo.", true);
+            return;
+        }
+
+        if (arquivos.length > 1) {
+            mostrarMensagem("Envie um arquivo por vez.", true);
+            return;
+        }
+
+        enviarArquivo(arquivos[0]);
     });
 }
 

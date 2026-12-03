@@ -111,6 +111,11 @@ h3 {
   border-color: var(--azul);
 }
 
+.area-upload.arrastando {
+  border: 2px solid var(--azul);
+  background: rgba(46, 91, 215, 0.05);
+}
+
 .icone-upload {
   width: 48px;
   height: 48px;
@@ -155,6 +160,29 @@ h3 {
 .formatos {
   color: var(--texto-claro);
   font-size: 0.78rem;
+}
+
+#mensagemUpload {
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+#mensagemUpload:empty {
+  display: none;
+}
+
+#mensagemUpload[data-erro="true"] {
+  background: #FEE4E2;
+  color: #B42318;
+}
+
+#mensagemUpload[data-erro="false"] {
+  background: rgba(31, 169, 139, 0.12);
+  color: #0E7C66;
 }
 
 .arquivos {

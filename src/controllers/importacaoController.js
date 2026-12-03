@@ -46,7 +46,7 @@ async function enviar(req, res) {
         }
 
         if (inicio.includes(0x00)) {
-            return res.status(400).send("O CSV não pode conter bytes nulos nos primeiros 1024 bytes.");
+            return res.status(400).send("O CSV precisa ser um arquivo de texto.");
         }
 
         if (primeiraLinha.split(",").length !== 53) {
