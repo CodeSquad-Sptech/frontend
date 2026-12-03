@@ -35,22 +35,8 @@ async function enviar(req, res) {
 
     if (extensao === "csv") {
         const inicio = arquivo.buffer.subarray(0, 1024);
-        const primeiraLinhaFim = arquivo.buffer.indexOf(0x0a);
-        const primeiraLinhaBuffer = arquivo.buffer.subarray(
-            0,
-            primeiraLinhaFim === -1 ? arquivo.buffer.length : primeiraLinhaFim
-        );
-        let primeiraLinha = primeiraLinhaBuffer.toString("utf8").replace(/\r$/, "");
-        if (primeiraLinha.charCodeAt(0) === 0xFEFF) {
-            primeiraLinha = primeiraLinha.slice(1);
-        }
-
         if (inicio.includes(0x00)) {
             return res.status(400).send("O CSV precisa ser um arquivo de texto.");
-        }
-
-        if (primeiraLinha.split(",").length !== 53) {
-            return res.status(400).send("O CSV precisa ter 53 colunas separadas por vírgula.");
         }
     }
 

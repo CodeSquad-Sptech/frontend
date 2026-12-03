@@ -115,24 +115,24 @@
       })
         .then(function (resposta) {
           if (!resposta.ok) {
-          return resposta.text().then(function (texto) {
+            return resposta.text().then(function (texto) {
               erro_senha.textContent = texto || "Não foi possível realizar o login.";
-            return false;
+              return false;
             });
           }
 
           return resposta.json().then(function (json) {
-              sessionStorage.EMAIL_USUARIO = json.email;
-              sessionStorage.NOME_USUARIO = json.nome;
-              sessionStorage.ID_USUARIO = json.id;
-              sessionStorage.ADMINISTRADOR = json.administrador;
-              sessionStorage.NOME_EMPRESA = json.nomeInstituicao;
-              sessionStorage.FOTO_PERFIL = json.fotoPerfil;
-              sessionStorage.TEMA = json.tema;
-              sessionStorage.MODO_ESCURO = json.modoEscuro;
-              sessionStorage.TAMANHO_FONTE = json.tamanhoFonte;
-              return true;
-          })
+            sessionStorage.EMAIL_USUARIO = json.email;
+            sessionStorage.NOME_USUARIO = json.nome;
+            sessionStorage.ID_USUARIO = json.id;
+            sessionStorage.ADMINISTRADOR = json.administrador;
+            sessionStorage.NOME_EMPRESA = json.nomeInstituicao;
+            sessionStorage.FOTO_PERFIL = json.fotoPerfil;
+            sessionStorage.TEMA = json.tema;
+            sessionStorage.MODO_ESCURO = json.modoEscuro;
+            sessionStorage.TAMANHO_FONTE = json.tamanhoFonte;
+            return true;
+          });
         }).then(function (loginRealizado) {
           if (loginRealizado !== true) {
             return;
