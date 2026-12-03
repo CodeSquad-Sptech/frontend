@@ -2,6 +2,7 @@ const multer = require("multer");
 const { Upload } = require("@aws-sdk/lib-storage");
 const s3 = require("../config/s3");
 const importacaoModel = require("../models/importacaoModel");
+const s3Logger = require("../utils/s3Logger");
 
 const TAMANHO_MAXIMO = 10 * 1024 * 1024; // 10 MB
 const TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -53,6 +54,14 @@ async function enviar(req, res) {
         const idImportacao = resultado.insertId;
 
         try {
+            s3Logger.registrarEvento({
+                idImportacao: idImportacao,
+                nomeArquivo: arquivo.originalname,
+                etapa: "upload",
+                status: "iniciado",
+                mensagem: "Upload iniciado."
+            });
+
             await new Upload({
                 client: s3,
                 params: {
@@ -63,9 +72,24 @@ async function enviar(req, res) {
                 }
             }).done();
         } catch (erro) {
+            s3Logger.registrarEvento({
+                idImportacao: idImportacao,
+                nomeArquivo: arquivo.originalname,
+                etapa: "upload",
+                status: "falha",
+                mensagem: "Falha no envio do arquivo ao S3."
+            });
             await importacaoModel.remover(idImportacao);
             throw erro;
         }
+
+        s3Logger.registrarEvento({
+            idImportacao: idImportacao,
+            nomeArquivo: arquivo.originalname,
+            etapa: "upload",
+            status: "concluido",
+            mensagem: "Upload concluído."
+        });
 
         return res.status(201).json({ mensagem: "Arquivo enviado.", id: idImportacao });
     } catch (erro) {
