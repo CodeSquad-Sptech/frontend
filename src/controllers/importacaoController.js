@@ -54,7 +54,7 @@ async function enviar(req, res) {
         const idImportacao = resultado.insertId;
 
         try {
-            s3Logger.registrarEvento({
+            await s3Logger.registrarEvento({
                 idImportacao: idImportacao,
                 nomeArquivo: arquivo.originalname,
                 etapa: "upload",
@@ -72,7 +72,7 @@ async function enviar(req, res) {
                 }
             }).done();
         } catch (erro) {
-            s3Logger.registrarEvento({
+            await s3Logger.registrarEvento({
                 idImportacao: idImportacao,
                 nomeArquivo: arquivo.originalname,
                 etapa: "upload",
@@ -83,7 +83,7 @@ async function enviar(req, res) {
             throw erro;
         }
 
-        s3Logger.registrarEvento({
+        await s3Logger.registrarEvento({
             idImportacao: idImportacao,
             nomeArquivo: arquivo.originalname,
             etapa: "upload",
