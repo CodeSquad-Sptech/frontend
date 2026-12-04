@@ -246,7 +246,7 @@ VALUES (1, 'Administrador');
 INSERT INTO usuario
 (idUsuario, nome, email, senha, administrador, ativo, fkInstituicao, fkCargo)
 VALUES
-(1, 'Julia', 'julia@teste.com', '12345678', 0, 1, 1, 2),
+(1, 'Julia', 'julia@teste.com', '12345678', 0, 1, 1, 1),
 (2, 'Vitor', 'vitor@teste.com', '12345678', 0, 1, 1, 1),
 (3, 'Gi', 'gi@teste.com', '12345678', 0, 1, 1, 1),
 (4, 'Lucas', 'lucas@teste.com', '12345678', 0, 1, 1, 1),
