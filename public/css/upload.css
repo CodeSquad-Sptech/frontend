@@ -246,6 +246,46 @@ h3 {
   font-weight: 700;
 }
 
+.acoes-arquivo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.botao-excluir-arquivo {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.botao-excluir-arquivo:hover {
+  background: rgba(180, 35, 24, 0.1);
+}
+
+.botao-excluir-arquivo:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.botao-excluir-arquivo:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.botao-excluir-arquivo img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
 .acesso-negado {
   margin-top: 70px;
   text-align: center;
@@ -312,5 +352,9 @@ body[data-administrador="false"] .aviso-exclusivo-admin {
 
   .status {
     font-size: 0.7rem;
+  }
+
+  .acoes-arquivo {
+    gap: 4px;
   }
 }

@@ -6,6 +6,8 @@ const importacaoController = require("../controllers/importacaoController");
 
 router.get("/", exigirSessao, importacaoController.listar);
 
+router.delete("/:id", exigirSessao, exigirAdmin, importacaoController.excluirArquivo);
+
 router.post("/", exigirSessao, exigirAdmin, function (req, res) {
     importacaoController.receber(req, res, function (erro) {
         if (erro) {

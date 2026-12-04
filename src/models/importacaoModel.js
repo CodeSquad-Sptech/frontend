@@ -13,6 +13,102 @@ function remover(idImportacao) {
     return database.executar(instrucaoSql, [idImportacao]);
 }
 
+function buscarPorInstituicao(idImportacao, fkInstituicao) {
+    const instrucaoSql = `
+        SELECT i.idImportacao, i.nomeArquivo
+        FROM importacao i
+        JOIN usuario u ON u.idUsuario = i.fkUsuario
+        WHERE i.idImportacao = ? AND u.fkInstituicao = ?
+        LIMIT 1;
+    `;
+    return database.executar(instrucaoSql, [idImportacao, fkInstituicao]);
+}
+
+function removerDadosPorInstituicao(idImportacao, fkInstituicao) {
+    return database.executarTransacao(async function (executar) {
+        const importacoes = await executar(`
+            SELECT i.idImportacao
+            FROM importacao i
+            JOIN usuario u ON u.idUsuario = i.fkUsuario
+            WHERE i.idImportacao = ? AND u.fkInstituicao = ?
+            FOR UPDATE;
+        `, [idImportacao, fkInstituicao]);
+
+        if (importacoes.length === 0) {
+            return false;
+        }
+
+        await executar(`
+            UPDATE anotacao a
+            JOIN info_curso c ON c.idInfoCurso = a.fkInfoCurso
+            SET a.fkInfoCurso = NULL
+            WHERE c.fkImportacao = ?;
+        `, [idImportacao]);
+
+        await executar(`
+            DELETE idade, raca, sexo, turno, outros, rede
+            FROM info_matriculas m
+            JOIN info_curso c ON c.idInfoCurso = m.fkInfoCurso
+            LEFT JOIN quantidade_matriculas_idade idade
+                ON idade.fkInfoMatriculas = m.idInfoMatriculas
+            LEFT JOIN quantidade_matriculas_raca raca
+                ON raca.fkInfoMatriculas = m.idInfoMatriculas
+            LEFT JOIN quantidade_matriculas_sexo sexo
+                ON sexo.fkInfoMatriculas = m.idInfoMatriculas
+            LEFT JOIN quantidade_matriculas_turno turno
+                ON turno.fkInfoMatriculas = m.idInfoMatriculas
+            LEFT JOIN quantidade_matriculas_outros outros
+                ON outros.fkInfoMatriculas = m.idInfoMatriculas
+            LEFT JOIN quantidade_matriculas_rede rede
+                ON rede.fkInfoMatriculas = m.idInfoMatriculas
+            WHERE c.fkImportacao = ?;
+        `, [idImportacao]);
+
+        await executar(`
+            DELETE idade, outros, raca, sexo, turno, rede
+            FROM info_concluintes concluintes
+            JOIN info_curso c ON c.idInfoCurso = concluintes.fkInfoCurso
+            LEFT JOIN quantidade_concluintes_idade idade
+                ON idade.fkInfoConcluintes = concluintes.idInfoConcluintes
+            LEFT JOIN quantidade_concluintes_outros outros
+                ON outros.fkInfoConcluintes = concluintes.idInfoConcluintes
+            LEFT JOIN quantidade_concluintes_raca raca
+                ON raca.fkInfoConcluintes = concluintes.idInfoConcluintes
+            LEFT JOIN quantidade_concluintes_sexo sexo
+                ON sexo.fkInfoConcluintes = concluintes.idInfoConcluintes
+            LEFT JOIN quantidade_concluintes_turno turno
+                ON turno.fkInfoConcluintes = concluintes.idInfoConcluintes
+            LEFT JOIN quantidade_concluintes_rede rede
+                ON rede.fkInfoConcluintes = concluintes.idInfoConcluintes
+            WHERE c.fkImportacao = ?;
+        `, [idImportacao]);
+
+        await executar(`
+            DELETE m
+            FROM info_matriculas m
+            JOIN info_curso c ON c.idInfoCurso = m.fkInfoCurso
+            WHERE c.fkImportacao = ?;
+        `, [idImportacao]);
+
+        await executar(`
+            DELETE concluintes
+            FROM info_concluintes concluintes
+            JOIN info_curso c ON c.idInfoCurso = concluintes.fkInfoCurso
+            WHERE c.fkImportacao = ?;
+        `, [idImportacao]);
+
+        await executar("DELETE FROM info_curso WHERE fkImportacao = ?;", [idImportacao]);
+        await executar(`
+            DELETE i
+            FROM importacao i
+            JOIN usuario u ON u.idUsuario = i.fkUsuario
+            WHERE i.idImportacao = ? AND u.fkInstituicao = ?;
+        `, [idImportacao, fkInstituicao]);
+
+        return true;
+    });
+}
+
 function listarPorInstituicao(fkInstituicao) {
     const instrucaoSql = `
         SELECT i.idImportacao, i.nomeArquivo, i.dataImportacao, u.nome AS enviadoPor
@@ -25,4 +121,10 @@ function listarPorInstituicao(fkInstituicao) {
     return database.executar(instrucaoSql, [fkInstituicao]);
 }
 
-module.exports = { registrar, remover, listarPorInstituicao };
+module.exports = {
+    registrar,
+    remover,
+    buscarPorInstituicao,
+    removerDadosPorInstituicao,
+    listarPorInstituicao
+};

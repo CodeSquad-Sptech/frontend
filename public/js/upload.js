@@ -57,6 +57,10 @@ async function carregarArquivos() {
 
         listaArquivos.innerHTML = arquivos.map(function (arquivo) {
             const tipoArquivo = arquivo.nomeArquivo.toLowerCase().endsWith(".csv") ? "CSV" : "XLS";
+            const idImportacao = Number(arquivo.idImportacao);
+            const botaoExcluir = usuarioAdministrador && Number.isSafeInteger(idImportacao) && idImportacao > 0
+                ? `<button class="botao-excluir-arquivo" type="button" data-id-importacao="${idImportacao}" aria-label="Apagar arquivo do bucket" title="Apagar arquivo do bucket"><img src="img/lixeira.png" alt="" /></button>`
+                : "";
             return `
                 <div class="arquivo">
                     <div class="icone-arquivo">${tipoArquivo}</div>
@@ -65,7 +69,10 @@ async function carregarArquivos() {
                         <span>${escaparHtml(formatarData(arquivo.dataImportacao))}</span>
                         <span>Enviado por ${escaparHtml(arquivo.enviadoPor)}</span>
                     </div>
-                    <span class="status">Enviado</span>
+                    <div class="acoes-arquivo">
+                        <span class="status">Enviado</span>
+                        ${botaoExcluir}
+                    </div>
                 </div>
             `;
         }).join("");
@@ -74,6 +81,57 @@ async function carregarArquivos() {
         console.error(erro);
     }
 }
+
+listaArquivos.addEventListener("click", async function (evento) {
+    const botao = evento.target.closest(".botao-excluir-arquivo");
+    if (!botao || !usuarioAdministrador) {
+        return;
+    }
+
+    const arquivo = botao.closest(".arquivo");
+    const nomeArquivo = arquivo.querySelector(".informacoes strong").textContent;
+    if (!window.confirm(`Apagar "${nomeArquivo}" do bucket e remover seus dados da dashboard? As anotações serão preservadas sem vínculo ao curso.`)) {
+        return;
+    }
+
+    botao.disabled = true;
+    try {
+        const resposta = await fetch("/importacoes/" + encodeURIComponent(botao.dataset.idImportacao), {
+            method: "DELETE"
+        });
+
+        if (sessaoExpirada(resposta)) {
+            return;
+        }
+
+        const texto = await resposta.text();
+        let resultado = null;
+        try {
+            resultado = JSON.parse(texto);
+        } catch (erro) {
+            resultado = null;
+        }
+
+        if (!resposta.ok) {
+            throw new Error(
+                resultado && resultado.mensagem
+                    ? resultado.mensagem
+                    : texto || "Não foi possível apagar o arquivo do bucket."
+            );
+        }
+
+        arquivo.remove();
+        if (!listaArquivos.querySelector(".arquivo")) {
+            listaArquivos.innerHTML = "<p>Nenhum arquivo enviado.</p>";
+        }
+        mostrarMensagem(resultado && resultado.mensagem
+            ? resultado.mensagem
+            : "Arquivo removido do bucket.");
+    } catch (erro) {
+        mostrarMensagem(erro.message || "Não foi possível apagar o arquivo do bucket.", true);
+        botao.disabled = false;
+    }
+});
 
 async function enviarArquivo(arquivo) {
     if (!arquivo) {
