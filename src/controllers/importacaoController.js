@@ -36,8 +36,8 @@ function sanitizarNomeArquivo(nomeOriginal) {
     return (nomeBaseSanitizado || "arquivo") + extensao;
 }
 
-function chaveDaImportacao(fkInstituicao, idImportacao, nomeArquivo) {
-    return fkInstituicao + "/" + idImportacao + "/" + nomeArquivo;
+function chaveDaImportacao(nomeArquivo) {
+    return sanitizarNomeArquivo(nomeArquivo);
 }
 
 async function enviar(req, res) {
@@ -62,8 +62,9 @@ async function enviar(req, res) {
         }
     }
 
-    if (!process.env.S3_BUCKET) {
-        console.error("S3_BUCKET não está definido no .env");
+    const bucket = process.env.S3_BUCKET_SUJO || process.env.S3_BUCKET;
+    if (!bucket) {
+        console.error("S3_BUCKET_SUJO ou S3_BUCKET não está definido no .env");
         return res.status(500).send("Armazenamento não configurado.");
     }
 
@@ -86,10 +87,11 @@ async function enviar(req, res) {
             await new Upload({
                 client: s3,
                 params: {
-                    Bucket: process.env.S3_BUCKET,
-                    Key: chaveDaImportacao(req.sessao.fkInstituicao, idImportacao, nomeArquivo),
+                    Bucket: bucket,
+                    Key: chaveDaImportacao(nomeArquivo),
                     Body: arquivo.buffer,
-                    ContentType: extensao === "csv" ? "text/csv" : TIPO_XLSX
+                    ContentType: extensao === "csv" ? "text/csv" : TIPO_XLSX,
+                    Metadata: { idusuario: String(req.sessao.idUsuario) }
                 }
             }).done();
         } catch (erro) {
@@ -126,8 +128,9 @@ async function excluirArquivo(req, res) {
     }
 
     const fkInstituicao = req.sessao.fkInstituicao;
-    if (!process.env.S3_BUCKET) {
-        console.error("S3_BUCKET não está definido no .env");
+    const bucket = process.env.S3_BUCKET_SUJO || process.env.S3_BUCKET;
+    if (!bucket) {
+        console.error("S3_BUCKET_SUJO ou S3_BUCKET não está definido no .env");
         return res.status(500).send("Armazenamento não configurado.");
     }
 
@@ -155,16 +158,10 @@ async function excluirArquivo(req, res) {
             return res.status(409).send("Não foi possível identificar o formato do arquivo.");
         }
 
-        const chaves = [
-            chaveDaImportacao(fkInstituicao, idImportacao, nomeArquivo),
-            fkInstituicao + "/importacao-" + idImportacao + "." + extensao
-        ];
-        for (const chave of new Set(chaves)) {
-            await s3.send(new DeleteObjectCommand({
-                Bucket: process.env.S3_BUCKET,
-                Key: chave
-            }));
-        }
+        await s3.send(new DeleteObjectCommand({
+            Bucket: bucket,
+            Key: chaveDaImportacao(nomeArquivo)
+        }));
 
         await importacaoModel.removerDadosPorInstituicao(idImportacao, fkInstituicao);
 

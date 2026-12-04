@@ -8,9 +8,9 @@ function gerarIdRequisicao() {
 
 async function registrarEvento(evento) {
     try {
-        const bucket = process.env.S3_BUCKET;
+        const bucket = process.env.S3_BUCKET_SUJO || process.env.S3_BUCKET;
         if (!bucket) {
-            console.error("S3_BUCKET não está definido; evento não gravado no S3.");
+            console.error("S3_BUCKET_SUJO ou S3_BUCKET não está definido; evento não gravado no S3.");
             return false;
         }
 
