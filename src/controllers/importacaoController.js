@@ -3,7 +3,7 @@ const { Upload } = require("@aws-sdk/lib-storage");
 const { DeleteObjectCommand } = require("@aws-sdk/client-s3");
 const s3 = require("../config/s3");
 const importacaoModel = require("../models/importacaoModel");
-const s3Logger = require("../utils/s3Logger");
+const statusLogger = require("../utils/statusLogger");
 
 const TAMANHO_MAXIMO = 10 * 1024 * 1024; // 10 MB
 const TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -74,45 +74,48 @@ async function enviar(req, res) {
             req.sessao.idUsuario
         );
         const idImportacao = resultado.insertId;
+        await statusLogger.registrarNome(idImportacao, nomeArquivo);
 
         try {
-            await s3Logger.registrarEvento({
-                idImportacao: idImportacao,
-                nomeArquivo: nomeArquivo,
-                etapa: "upload",
-                status: "iniciado",
-                mensagem: "Upload iniciado."
-            });
-
             await new Upload({
                 client: s3,
                 params: {
                     Bucket: bucket,
-                    Key: chaveDaImportacao(nomeArquivo),
+                    Key: `${idImportacao}_${nomeArquivo}`,
                     Body: arquivo.buffer,
                     ContentType: extensao === "csv" ? "text/csv" : TIPO_XLSX,
-                    Metadata: { idusuario: String(req.sessao.idUsuario) }
+                    Metadata: {
+                        idusuario: String(req.sessao.idUsuario).replace(/[^\x20-\x7E]/g, "_"),
+                        idimportacao: String(idImportacao).replace(/[^\x20-\x7E]/g, "_"),
+                        nomeoriginal: nomeArquivo.replace(/[^A-Za-z0-9._-]/g, "_")
+                    }
                 }
             }).done();
         } catch (erro) {
-            await s3Logger.registrarEvento({
-                idImportacao: idImportacao,
-                nomeArquivo: nomeArquivo,
-                etapa: "upload",
-                status: "falha",
-                mensagem: "Falha no envio do arquivo ao S3."
-            });
+            await statusLogger.registrar(
+                idImportacao,
+                "UPLOAD",
+                "ERRO",
+                erro && erro.name ? erro.name : "Erro desconhecido"
+            );
             await importacaoModel.remover(idImportacao);
             throw erro;
         }
 
-        await s3Logger.registrarEvento({
-            idImportacao: idImportacao,
-            nomeArquivo: nomeArquivo,
-            etapa: "upload",
-            status: "concluido",
-            mensagem: "Upload concluído."
-        });
+        await statusLogger.registrar(
+            idImportacao,
+            "UPLOAD",
+            "OK",
+            "enviado ao bucket de entrada"
+        );
+        if (extensao === "xlsx") {
+            await statusLogger.registrar(
+                idImportacao,
+                "XLSX",
+                "OK",
+                "enviado ja em xlsx"
+            );
+        }
 
         return res.status(201).json({ mensagem: "Arquivo enviado.", id: idImportacao });
     } catch (erro) {
@@ -128,6 +131,11 @@ async function excluirArquivo(req, res) {
     }
 
     const fkInstituicao = req.sessao.fkInstituicao;
+    const bucketLimpo = process.env.S3_BUCKET_LIMPO;
+    if (!bucketLimpo) {
+        console.error("S3_BUCKET_LIMPO não está definido.");
+        return res.status(500).send("Bucket de saída não configurado (S3_BUCKET_LIMPO).");
+    }
     const bucket = process.env.S3_BUCKET_SUJO || process.env.S3_BUCKET;
     if (!bucket) {
         console.error("S3_BUCKET_SUJO ou S3_BUCKET não está definido no .env");
@@ -158,12 +166,38 @@ async function excluirArquivo(req, res) {
             return res.status(409).send("Não foi possível identificar o formato do arquivo.");
         }
 
-        await s3.send(new DeleteObjectCommand({
-            Bucket: bucket,
-            Key: chaveDaImportacao(nomeArquivo)
-        }));
+        const base = nomeArquivo.slice(0, -extensao.length - 1);
+        try {
+            await s3.send(new DeleteObjectCommand({
+                Bucket: bucket,
+                Key: `${idImportacao}_${base}.csv`
+            }));
+            await s3.send(new DeleteObjectCommand({
+                Bucket: bucket,
+                Key: `${idImportacao}_${base}.xlsx`
+            }));
+            await s3.send(new DeleteObjectCommand({
+                Bucket: bucketLimpo,
+                Key: `${idImportacao}_${base}.xlsx`
+            }));
+        } catch (erro) {
+            await statusLogger.registrar(
+                idImportacao,
+                "EXCLUSAO",
+                "ERRO",
+                erro && erro.name ? erro.name : "Erro desconhecido"
+            );
+            console.error("Erro ao excluir objetos da importação:", erro);
+            return res.status(500).send("Não foi possível excluir os arquivos da importação.");
+        }
 
         await importacaoModel.removerDadosPorInstituicao(idImportacao, fkInstituicao);
+        await statusLogger.registrar(
+            idImportacao,
+            "EXCLUSAO",
+            "OK",
+            "arquivo e dados excluidos"
+        );
 
         return res.status(200).json({
             mensagem: "Arquivo e dados removidos. As anotações foram preservadas sem vínculo aos cursos excluídos."

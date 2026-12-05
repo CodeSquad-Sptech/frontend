@@ -240,7 +240,14 @@ VALUES
 
 
 INSERT INTO cargo (idCargo, nome)
-VALUES (1, 'Administrador');
+VALUES 
+(1, 'Administrador'),
+(2, 'Usuário')
+(3, 'Gestor'),
+(4, 'Analista'),
+(5, 'Coordenador'),
+(6, 'Professor'),
+(7, 'Estagiário');
 
 
 INSERT INTO usuario
