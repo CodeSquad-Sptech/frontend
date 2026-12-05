@@ -1,6 +1,6 @@
 const multer = require("multer");
 const { Upload } = require("@aws-sdk/lib-storage");
-const { DeleteObjectCommand } = require("@aws-sdk/client-s3");
+const { DeleteObjectCommand, HeadObjectCommand } = require("@aws-sdk/client-s3");
 const s3 = require("../config/s3");
 const importacaoModel = require("../models/importacaoModel");
 const statusLogger = require("../utils/statusLogger");
@@ -40,6 +40,17 @@ function chaveDaImportacao(nomeArquivo) {
     return sanitizarNomeArquivo(nomeArquivo);
 }
 
+function ehNaoEncontrado(erro) {
+    return erro && (
+        erro.name === "NotFound" ||
+        erro.name === "NoSuchKey" ||
+        erro.Code === "NotFound" ||
+        erro.Code === "NoSuchKey" ||
+        (erro.$metadata && erro.$metadata.httpStatusCode === 404) ||
+        (erro.$response && erro.$response.statusCode === 404)
+    );
+}
+
 async function enviar(req, res) {
     const arquivo = req.file;
     const nomeArquivo = arquivo ? sanitizarNomeArquivo(arquivo.originalname) : "";
@@ -62,10 +73,37 @@ async function enviar(req, res) {
         }
     }
 
+    const bucketLimpo = process.env.S3_BUCKET_LIMPO;
+    if (!bucketLimpo) {
+        console.error("S3_BUCKET_LIMPO não está definido.");
+        return res.status(500).send("Bucket de saída não configurado (S3_BUCKET_LIMPO).");
+    }
     const bucket = process.env.S3_BUCKET_SUJO || process.env.S3_BUCKET;
     if (!bucket) {
         console.error("S3_BUCKET_SUJO ou S3_BUCKET não está definido no .env");
         return res.status(500).send("Armazenamento não configurado.");
+    }
+
+    const base = nomeArquivo.slice(0, -(extensao === "csv" ? 4 : 5));
+    const chavesVerificar = [
+        { Bucket: bucket, Key: `${base}.csv` },
+        { Bucket: bucket, Key: `${base}.xlsx` },
+        { Bucket: bucketLimpo, Key: `${base}.xlsx` }
+    ];
+    try {
+        for (const parametros of chavesVerificar) {
+            try {
+                await s3.send(new HeadObjectCommand(parametros));
+                return res.status(409).send("Já existe um arquivo com esse nome. Exclua o anterior ou renomeie.");
+            } catch (erro) {
+                if (!ehNaoEncontrado(erro)) {
+                    throw erro;
+                }
+            }
+        }
+    } catch (erro) {
+        console.error("Erro ao verificar arquivo existente no S3:", erro);
+        return res.status(500).send("Não foi possível verificar se já existe um arquivo com esse nome.");
     }
 
     try {
@@ -81,7 +119,7 @@ async function enviar(req, res) {
                 client: s3,
                 params: {
                     Bucket: bucket,
-                    Key: `${idImportacao}_${nomeArquivo}`,
+                    Key: nomeArquivo,
                     Body: arquivo.buffer,
                     ContentType: extensao === "csv" ? "text/csv" : TIPO_XLSX,
                     Metadata: {
@@ -170,15 +208,15 @@ async function excluirArquivo(req, res) {
         try {
             await s3.send(new DeleteObjectCommand({
                 Bucket: bucket,
-                Key: `${idImportacao}_${base}.csv`
+                Key: `${base}.csv`
             }));
             await s3.send(new DeleteObjectCommand({
                 Bucket: bucket,
-                Key: `${idImportacao}_${base}.xlsx`
+                Key: `${base}.xlsx`
             }));
             await s3.send(new DeleteObjectCommand({
                 Bucket: bucketLimpo,
-                Key: `${idImportacao}_${base}.xlsx`
+                Key: `${base}.xlsx`
             }));
         } catch (erro) {
             await statusLogger.registrar(

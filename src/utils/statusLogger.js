@@ -29,6 +29,14 @@ async function registrarNome(idImportacao, nomeArquivo) {
     try {
         const arquivo = caminhoStatus(idImportacao);
         await fs.promises.mkdir(path.dirname(arquivo), { recursive: true });
+        const arquivoAntigo = `${arquivo}.${Math.floor(Date.now() / 1000)}.old`;
+        try {
+            await fs.promises.rename(arquivo, arquivoAntigo);
+        } catch (erro) {
+            if (!erro || erro.code !== "ENOENT") {
+                relatarFalha(erro);
+            }
+        }
         const timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
         const detalhe = sanitizarDetalhe(nomeArquivo);
         await fs.promises.appendFile(arquivo, `${timestamp}|ARQUIVO|INFO|${detalhe}\n`);
