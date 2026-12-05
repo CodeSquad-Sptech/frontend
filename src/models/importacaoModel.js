@@ -8,6 +8,18 @@ function registrar(nomeArquivo, idUsuario) {
     return database.executar(instrucaoSql, [nomeArquivo, idUsuario]);
 }
 
+function buscarPorNomeNaInstituicao(nomeArquivo, fkInstituicao) {
+    const instrucaoSql = `
+        SELECT i.idImportacao
+        FROM importacao i
+        JOIN usuario u ON u.idUsuario = i.fkUsuario
+        WHERE i.nomeArquivo = ?
+        AND u.fkInstituicao = ?
+        LIMIT 1;
+    `;
+    return database.executar(instrucaoSql, [nomeArquivo, fkInstituicao]);
+}
+
 function remover(idImportacao) {
     const instrucaoSql = `DELETE FROM importacao WHERE idImportacao = ?;`;
     return database.executar(instrucaoSql, [idImportacao]);
@@ -176,6 +188,7 @@ module.exports = {
     registrar,
     remover,
     buscarPorInstituicao,
+    buscarPorNomeNaInstituicao,
     removerDadosPorInstituicao,
     listarPorInstituicao
 };

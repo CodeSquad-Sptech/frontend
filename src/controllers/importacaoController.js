@@ -170,29 +170,24 @@ async function enviar(req, res) {
         return res.status(500).send("Armazenamento não configurado.");
     }
 
-    const base = nomeArquivo.slice(0, -(extensao === "csv" ? 4 : 5));
-    const chaveCsv = extensao === "csv" ? nomeArquivo : `${base}.csv`;
-    const chaveXlsx = extensao === "xlsx" ? nomeArquivo : `${base}.xlsx`;
-    const chavesVerificar = [
-        { Bucket: bucket, Key: chaveCsv },
-        { Bucket: bucket, Key: chaveXlsx },
-        { Bucket: bucketLimpo, Key: `Arquivos/${chaveXlsx}` }
-    ];
     try {
-        for (const parametros of chavesVerificar) {
-            try {
-                await s3.send(new HeadObjectCommand(parametros));
-                return res.status(409).send("Já existe um arquivo com esse nome. Exclua o anterior ou renomeie.");
-            } catch (erro) {
-                if (!ehNaoEncontrado(erro)) {
-                    throw erro;
-                }
-            }
-        }
+    const existente = await importacaoModel.buscarPorNomeNaInstituicao(
+        nomeArquivo,
+        req.sessao.fkInstituicao
+    );
+
+    if (existente.length > 0) {
+        return res.status(409).send(
+            "Já existe uma importação com esse nome nesta instituição."
+        );
+    }
+    
     } catch (erro) {
-        console.error("[ERRO] Falha ao verificar arquivo existente no S3: " +
+        console.error("[ERRO] Falha ao verificar importação existente: " +
             (erro && erro.name ? erro.name : "Erro desconhecido"));
-        return res.status(500).send("Não foi possível verificar se já existe um arquivo com esse nome.");
+        return res.status(500).send(
+            "Não foi possível verificar se já existe uma importação com esse nome."
+        );
     }
 
     try {
