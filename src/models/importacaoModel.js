@@ -24,7 +24,7 @@ function buscarPorInstituicao(idImportacao, fkInstituicao) {
     return database.executar(instrucaoSql, [idImportacao, fkInstituicao]);
 }
 
-function removerDadosPorInstituicao(idImportacao, fkInstituicao) {
+function removerDadosPorInstituicao(idImportacao, fkInstituicao, antesDeConfirmar) {
     return database.executarTransacao(async function (executar) {
         const importacoes = await executar(`
             SELECT i.idImportacao
@@ -104,6 +104,10 @@ function removerDadosPorInstituicao(idImportacao, fkInstituicao) {
             JOIN usuario u ON u.idUsuario = i.fkUsuario
             WHERE i.idImportacao = ? AND u.fkInstituicao = ?;
         `, [idImportacao, fkInstituicao]);
+
+        if (antesDeConfirmar) {
+            await antesDeConfirmar();
+        }
 
         return true;
     });

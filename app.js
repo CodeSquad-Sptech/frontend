@@ -108,25 +108,9 @@ app.listen(PORTA_APP, async function () {
     try {
         ipPublico = await obterIpPublico();
     } catch (erro) {
-        console.warn(
-            "Não foi possível consultar o IP público via IMDSv2; usando APP_HOST/localhost:",
-            erro.message
-        );
+        console.info("[INFO] IP público indisponível; usando APP_HOST/localhost.");
         ipPublico = HOST_APP || "localhost";
     }
 
-    console.log(`
-     ##   ##  ######   #####             ####       ##     ######     ##              ##  ##    ####    ######  
-    ##   ##  ##       ##  ##            ## ##     ####      ##      ####             ##  ##     ##         ##  
-    ##   ##  ##       ##  ##            ##  ##   ##  ##     ##     ##  ##            ##  ##     ##        ##   
-    ## # ##  ####     #####    ######   ##  ##   ######     ##     ######   ######   ##  ##     ##       ##    
-    #######  ##       ##  ##            ##  ##   ##  ##     ##     ##  ##            ##  ##     ##      ##     
-    ### ###  ##       ##  ##            ## ##    ##  ##     ##     ##  ##             ####      ##     ##      
-    ##   ##  ######   #####             ####     ##  ##     ##     ##  ##              ##      ####    ######  
-     
-    ---------------------------------------------------
-     Servidor: http://${ipPublico}:${PORTA_APP}
-     Ambiente: ${process.env.AMBIENTE_PROCESSO}
-    ---------------------------------------------------
- `);
+    console.info(`[INFO] Servidor disponível em http://${ipPublico}:${PORTA_APP}`);
 });

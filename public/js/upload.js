@@ -6,6 +6,11 @@ const listaArquivos = document.getElementById("listaArquivos");
 const usuarioAdministrador =
     sessionStorage.ADMINISTRADOR == "1" ||
     sessionStorage.ADMINISTRADOR == "true";
+const INTERVALO_ATUALIZACAO_STATUS = 10000;
+let timerAtualizacaoStatus = null;
+let temImportacoesPendentes = false;
+let carregandoArquivos = false;
+let recarregarArquivosDepois = false;
 
 function mostrarMensagem(mensagem, erro = false) {
     mensagemUpload.textContent = mensagem;
@@ -39,9 +44,21 @@ function escaparHtml(valor) {
 }
 
 async function carregarArquivos() {
+    if (carregandoArquivos) {
+        recarregarArquivosDepois = true;
+        return;
+    }
+
+    carregandoArquivos = true;
+    if (timerAtualizacaoStatus) {
+        clearTimeout(timerAtualizacaoStatus);
+        timerAtualizacaoStatus = null;
+    }
+
     try {
         const resposta = await fetch("/importacoes");
         if (sessaoExpirada(resposta)) {
+            temImportacoesPendentes = false;
             return;
         }
 
@@ -51,13 +68,25 @@ async function carregarArquivos() {
 
         const arquivos = await resposta.json();
         if (arquivos.length === 0) {
+            temImportacoesPendentes = false;
             listaArquivos.innerHTML = "<p>Nenhum arquivo enviado.</p>";
             return;
         }
 
+        temImportacoesPendentes = arquivos.some(function (arquivo) {
+            return arquivo.statusMysql !== "concluido" && arquivo.statusMysql !== "falha";
+        });
         listaArquivos.innerHTML = arquivos.map(function (arquivo) {
             const tipoArquivo = arquivo.nomeArquivo.toLowerCase().endsWith(".csv") ? "CSV" : "XLS";
             const idImportacao = Number(arquivo.idImportacao);
+            const statusMysql = ["concluido", "falha"].includes(arquivo.statusMysql)
+                ? arquivo.statusMysql
+                : "aguardando";
+            const rotulosStatus = {
+                concluido: "Concluído",
+                falha: "Falha no MySQL",
+                aguardando: "Aguardando MySQL"
+            };
             const botaoExcluir = usuarioAdministrador && Number.isSafeInteger(idImportacao) && idImportacao > 0
                 ? `<button class="botao-excluir-arquivo" type="button" data-id-importacao="${idImportacao}" aria-label="Apagar arquivo do bucket" title="Apagar arquivo do bucket"><img src="img/lixeira.png" alt="" /></button>`
                 : "";
@@ -70,7 +99,7 @@ async function carregarArquivos() {
                         <span>Enviado por ${escaparHtml(arquivo.enviadoPor)}</span>
                     </div>
                     <div class="acoes-arquivo">
-                        <span class="status">Enviado</span>
+                        <span class="status status-${statusMysql}">${rotulosStatus[statusMysql]}</span>
                         ${botaoExcluir}
                     </div>
                 </div>
@@ -78,9 +107,40 @@ async function carregarArquivos() {
         }).join("");
     } catch (erro) {
         listaArquivos.innerHTML = "<p>Não foi possível carregar os arquivos.</p>";
+        temImportacoesPendentes = true;
         console.error(erro);
+    } finally {
+        carregandoArquivos = false;
+        if (recarregarArquivosDepois) {
+            recarregarArquivosDepois = false;
+            carregarArquivos();
+            return;
+        }
+        agendarAtualizacaoStatus();
     }
 }
+
+function agendarAtualizacaoStatus() {
+    if (timerAtualizacaoStatus) {
+        clearTimeout(timerAtualizacaoStatus);
+        timerAtualizacaoStatus = null;
+    }
+
+    if (!temImportacoesPendentes || document.hidden) {
+        return;
+    }
+
+    timerAtualizacaoStatus = window.setTimeout(function () {
+        timerAtualizacaoStatus = null;
+        carregarArquivos();
+    }, INTERVALO_ATUALIZACAO_STATUS);
+}
+
+document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && temImportacoesPendentes) {
+        carregarArquivos();
+    }
+});
 
 listaArquivos.addEventListener("click", async function (evento) {
     const botao = evento.target.closest(".botao-excluir-arquivo");
@@ -177,7 +237,7 @@ async function enviarArquivo(arquivo) {
             throw new Error(resultado && resultado.mensagem ? resultado.mensagem : texto);
         }
 
-        mostrarMensagem(resultado.mensagem || "Arquivo enviado.");
+        mostrarMensagem(resultado.mensagem || "Arquivo enviado; aguardando importação no MySQL.");
         await carregarArquivos();
     } catch (erro) {
         mostrarMensagem(erro.message || "Não foi possível enviar o arquivo.", true);

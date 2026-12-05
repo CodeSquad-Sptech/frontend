@@ -1,37 +1,28 @@
 var express = require("express");
 var router = express.Router();
 var multer = require("multer");
-var path = require("path");
-var crypto = require("crypto");
-var fs = require("fs");
 
 var usuarioController = require("../controllers/usuarioController");
 var sessoes = require("../config/sessoes");
-var pastaFotos = path.join(__dirname, "../../public/uploads/perfil");
-var extensoesFoto = {
+var extensoesImagem = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
     "image/webp": ".webp"
 };
 
-fs.mkdirSync(pastaFotos, { recursive: true });
-
-var enviarFoto = multer({
-    storage: multer.diskStorage({
-        destination: pastaFotos,
-        filename: function (req, file, callback) {
-            callback(null, crypto.randomUUID() + extensoesFoto[file.mimetype]);
-        }
-    }),
-    limits: { fileSize: 2 * 1024 * 1024 },
-    fileFilter: function (req, file, callback) {
-        if (!extensoesFoto[file.mimetype]) {
-            callback(new Error("Use uma imagem JPG, PNG ou WebP."));
-            return;
-        }
-
-        callback(null, true);
+function validarImagem(req, file, callback) {
+    if (!extensoesImagem[file.mimetype]) {
+        callback(new Error("Use uma imagem JPG, PNG ou WebP."));
+        return;
     }
+
+    callback(null, true);
+}
+
+var receberImagem = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+    fileFilter: validarImagem
 });
 
 function exigirSessao(req, res, next) {
@@ -42,6 +33,14 @@ function exigirSessao(req, res, next) {
     }
 
     req.sessao = sessao.dados;
+    next();
+}
+
+function exigirAdministrador(req, res, next) {
+    if (!req.sessao.administrador) {
+        return res.status(403).send("Somente administradores podem alterar os dados da empresa.");
+    }
+
     next();
 }
 
@@ -58,8 +57,15 @@ router.get("/configuracoes", exigirSessao, usuarioController.obterConfiguracoes)
 router.put(
     "/configuracoes/perfil",
     exigirSessao,
-    enviarFoto.single("foto"),
+    receberImagem.single("foto"),
     usuarioController.salvarPerfil
+);
+router.put(
+    "/configuracoes/empresa",
+    exigirSessao,
+    exigirAdministrador,
+    receberImagem.single("logo"),
+    usuarioController.salvarEmpresa
 );
 router.put(
     "/configuracoes/aparencia",

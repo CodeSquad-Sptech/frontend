@@ -18,7 +18,7 @@ function caminhoStatus(idImportacao) {
 
 function relatarFalha(erro) {
     const causa = erro && erro.name ? erro.name : "Erro desconhecido";
-    console.error("Falha ao gravar status: " + String(causa).replace(/[\r\n]/g, " ").slice(0, 120));
+    console.error("[ERRO] Falha ao gravar status: " + String(causa).replace(/[\r\n]/g, " ").slice(0, 120));
 }
 
 async function registrarNome(idImportacao, nomeArquivo) {
@@ -61,4 +61,44 @@ async function registrar(idImportacao, etapa, status, detalhe) {
     }
 }
 
-module.exports = { registrarNome, registrar };
+async function statusMysql(idImportacao) {
+    if (!idValido(idImportacao)) {
+        return "aguardando";
+    }
+
+    try {
+        const conteudo = await fs.promises.readFile(caminhoStatus(idImportacao), "utf8");
+        let erros = 0;
+        let concluido = false;
+
+        for (const linha of conteudo.split(/\r?\n/)) {
+            const campos = linha.split("|", 4);
+            if (campos.length < 3 || campos[1] !== "MYSQL") {
+                continue;
+            }
+
+            if (campos[2] === "OK") {
+                concluido = true;
+            } else if (campos[2] === "ERRO") {
+                erros++;
+            }
+        }
+
+        if (concluido) {
+            return "concluido";
+        }
+
+        return erros >= 3 ? "falha" : "aguardando";
+    } catch (erro) {
+        if (erro && erro.code === "ENOENT") {
+            return "aguardando";
+        }
+
+        const causa = erro && erro.name ? erro.name : "Erro desconhecido";
+        console.error("[ERRO] Falha ao consultar status MYSQL: " +
+            String(causa).replace(/[\r\n]/g, " ").slice(0, 120));
+        throw erro;
+    }
+}
+
+module.exports = { registrarNome, registrar, statusMysql };

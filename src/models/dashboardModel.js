@@ -17,7 +17,6 @@ function listarCursos(idInstituicao) {
         WHERE u.fkInstituicao = ?
         ORDER BY c.nomeCurso;
     `;
-    console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql, [idInstituicao]);
 }
 
@@ -57,7 +56,6 @@ function buscarEvolucao(idInstituicao, nomeCurso) {
         GROUP BY c.ano
         ORDER BY c.ano;
     `;
-    console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql, [idInstituicao].concat(filtro.params));
 }
 
@@ -150,7 +148,6 @@ function buscarPerfil(idInstituicao, nomeCurso) {
           )
           ${filtro.sql};
     `;
-    console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(
         instrucaoSql,
         [idInstituicao, idInstituicao].concat(filtroAno.params, filtro.params)

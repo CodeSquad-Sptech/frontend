@@ -65,6 +65,12 @@ body {
     object-fit: contain;
 }
 
+.menu .logo-empresa {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
 .fundo-menu {
     position: fixed;
     inset: 58px 0 0;

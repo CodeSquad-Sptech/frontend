@@ -45,6 +45,7 @@ function autenticar(email, senha) {
             u.administrador,
             u.fkInstituicao,
             i.nome AS nomeInstituicao,
+            i.logo AS logoInstituicao,
             c.fotoPerfil,
             c.tamanhoFonte,
             c.modoEscuro
@@ -130,7 +131,8 @@ function obterConfiguracoes(idUsuario) {
             c.fotoPerfil,
             c.tamanhoFonte,
             c.modoEscuro,
-            i.nome AS nomeInstituicao
+            i.nome AS nomeInstituicao,
+            i.logo AS logoInstituicao
         FROM usuario u
         JOIN instituicao i ON i.idInstituicao = u.fkInstituicao
         LEFT JOIN configuracao c ON c.fkUsuario = u.idUsuario
@@ -140,23 +142,27 @@ function obterConfiguracoes(idUsuario) {
     return database.executar(instrucaoSql, [idUsuario]);
 }
 
-function salvarPerfil(idUsuario, nomeInstituicao, fotoPerfil) {
+function salvarPerfil(idUsuario, fotoPerfil) {
+    return database.executar(
+        `INSERT INTO configuracao (fkUsuario, fotoPerfil)
+         VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE fotoPerfil = VALUES(fotoPerfil);`,
+        [idUsuario, fotoPerfil]
+    );
+}
+
+function salvarEmpresa(idUsuario, nomeInstituicao, logoInstituicao) {
     const instrucaoSql = `
         UPDATE instituicao i
         JOIN usuario u ON u.fkInstituicao = i.idInstituicao
-        SET i.nome = COALESCE(?, i.nome)
+        SET i.nome = ?, i.logo = ?
         WHERE u.idUsuario = ?;
     `;
 
-    return database.executar(instrucaoSql, [nomeInstituicao, idUsuario])
-        .then(function () {
-            return database.executar(
-                `INSERT INTO configuracao (fkUsuario, fotoPerfil)
-                 VALUES (?, ?)
-                 ON DUPLICATE KEY UPDATE fotoPerfil = VALUES(fotoPerfil);`,
-                [idUsuario, fotoPerfil]
-            );
-        });
+    return database.executar(
+        instrucaoSql,
+        [nomeInstituicao, logoInstituicao, idUsuario]
+    );
 }
 
 function salvarPreferencias(idUsuario, tema, tamanhoFonte) {
@@ -186,5 +192,6 @@ module.exports = {
     criarConfiguracao,
     obterConfiguracoes,
     salvarPerfil,
+    salvarEmpresa,
     salvarPreferencias
 };

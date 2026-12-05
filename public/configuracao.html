@@ -18,6 +18,7 @@
                 <img data-icone-menu src="img/menuPreto.png" alt="">
             </button>
             <img class="logo-evolua" src="img/logoEvolua.png" alt="">
+            <img class="logo-empresa" data-logo-empresa alt="Logo da empresa" hidden>
             <span class="logo-texto" data-nome-empresa>EVOLUA</span>
         </div>
         <div class="resto">
@@ -48,7 +49,7 @@
             <p>Personalize a aparência e as informações exibidas no seu navegador.</p>
         </header>
 
-        <form class="cartao-configuracao" id="formPerfilEmpresa">
+        <form class="cartao-configuracao" id="formPerfil">
             <div class="cartao-cabecalho">
                 <span class="icone-recurso">01</span>
                 <h2>Perfil</h2>
@@ -98,14 +99,27 @@
             <p class="mensagem-configuracao" id="mensagemAparencia" aria-live="polite" hidden></p>
         </form>
 
-        <section class="cartao-configuracao">
+        <section class="cartao-configuracao" id="cartaoAdministradores" hidden>
             <div class="cartao-cabecalho">
                 <span class="icone-recurso">03</span>
-                <h2>Administradores</h2>
+                <h2>Empresa e administradores</h2>
             </div>
-            <form id="formAdministrador">
+            <form id="formEmpresa">
                 <label for="nomeEmpresa">Nome da empresa</label>
-                <input id="nomeEmpresa" type="text" maxlength="45" placeholder="Ex.: EVOLUA (opcional)">
+                <input id="nomeEmpresa" type="text" maxlength="45" required>
+                <label for="logoEmpresa">Logo da empresa</label>
+                <small class="ajuda-foto">Envie uma imagem JPG, PNG ou WebP. Limite: 2 MB.</small>
+                <div class="visualizacao-logo">
+                    <img id="previsualizacaoLogoEmpresa" alt="Prévia da logo da empresa" hidden>
+                    <span id="semLogoEmpresa">Nenhuma logo empresarial selecionada.</span>
+                </div>
+                <input id="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp">
+                <button class="botao-salvar" type="submit">Salvar dados da empresa</button>
+                <p class="mensagem-configuracao" id="mensagemEmpresa" aria-live="polite" hidden></p>
+            </form>
+
+            <h3 class="subtitulo-administradores">Administradores</h3>
+            <form id="formAdministrador">
                 <label for="nomeAdministrador">Nome</label>
                 <input id="nomeAdministrador" type="text" maxlength="100" required>
                 <label for="emailAdministrador">E-mail</label>

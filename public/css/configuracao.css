@@ -53,6 +53,7 @@
 /* CAMPOS */
 
 .cartao-configuracao > label,
+#formEmpresa label,
 #formAdministrador label {
     display: block;
     margin: 18px 0 6px;
@@ -72,6 +73,39 @@
     border: 1px solid var(--borda);
     border-radius: 12px;
     font: inherit;
+}
+
+.cartao-configuracao input[type="file"] {
+    display: block;
+    max-width: 100%;
+    margin-top: 8px;
+    color: var(--texto-claro);
+    font: inherit;
+}
+
+.visualizacao-logo {
+    display: flex;
+    min-height: 84px;
+    align-items: center;
+    justify-content: center;
+    margin: 12px 0;
+    padding: 10px;
+    border: 1px dashed var(--borda);
+    border-radius: 12px;
+    color: var(--texto-claro);
+    font-size: 0.9rem;
+}
+
+.visualizacao-logo img {
+    max-width: 100%;
+    max-height: 64px;
+    object-fit: contain;
+}
+
+.subtitulo-administradores {
+    margin: 30px 0 0;
+    color: var(--azul-escuro);
+    font-size: 1rem;
 }
 
 .cartao-configuracao input:focus,
