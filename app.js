@@ -5,13 +5,9 @@ const fs = require("fs");
 const http = require("http");
 const net = require("net");
 const path = require("path");
-const caminho_env = ambiente_processo === "producao" ? ".env" : ".env.dev";
-const arquivo_env = path.resolve(
-    __dirname,
-    fs.existsSync(path.resolve(__dirname, caminho_env)) ? caminho_env : ".env"
-);
-
-const configuracao_env = require("dotenv").config({ path: arquivo_env });
+const configuracao_env = require("dotenv").config({
+    path: path.resolve(__dirname, "../.env")
+});
 if (configuracao_env.error) {
     throw configuracao_env.error;
 }
