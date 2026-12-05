@@ -38,12 +38,59 @@ function removerDadosPorInstituicao(idImportacao, fkInstituicao, antesDeConfirma
             return false;
         }
 
-        await executar(`
-            UPDATE anotacao a
-            JOIN info_curso c ON c.idInfoCurso = a.fkInfoCurso
-            SET a.fkInfoCurso = NULL
+        const cursosExcluidos = await executar(`
+            SELECT
+                c.idInfoCurso,
+                c.nomeCurso,
+                c.ano,
+                c.tipoGrauAcademico,
+                c.tipoModalidadeEnsino,
+                c.tipoNivelAcademico
+            FROM info_curso c
             WHERE c.fkImportacao = ?;
         `, [idImportacao]);
+
+        for (const curso of cursosExcluidos) {
+            const cursosEquivalentes = await executar(`
+                SELECT c.idInfoCurso
+                FROM info_curso c
+                JOIN importacao i ON i.idImportacao = c.fkImportacao
+                JOIN usuario u ON u.idUsuario = i.fkUsuario
+                WHERE u.fkInstituicao = ?
+                AND c.nomeCurso = ?
+                AND c.ano = ?
+                AND c.tipoGrauAcademico = ?
+                AND c.tipoModalidadeEnsino = ?
+                AND c.tipoNivelAcademico = ?
+                AND c.idInfoCurso <> ?
+                ORDER BY c.idInfoCurso
+                LIMIT 1;
+            `, [
+                fkInstituicao,
+                curso.nomeCurso,
+                curso.ano,
+                curso.tipoGrauAcademico,
+                curso.tipoModalidadeEnsino,
+                curso.tipoNivelAcademico,
+                curso.idInfoCurso
+            ]);
+
+        if (cursosEquivalentes.length > 0) {
+            await executar(`
+                UPDATE anotacao
+                SET fkInfoCurso = ?
+                WHERE fkInfoCurso = ?;
+            `, [
+                cursosEquivalentes[0].idInfoCurso,
+                curso.idInfoCurso
+            ]);
+        } else {
+            await executar(`
+                DELETE FROM anotacao
+                WHERE fkInfoCurso = ?;
+            `, [curso.idInfoCurso]);
+        }
+    }
 
         await executar(`
             DELETE idade, raca, sexo, turno, outros, rede

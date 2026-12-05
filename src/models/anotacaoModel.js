@@ -2,23 +2,46 @@ const database = require("../config/config");
 
 function listarCursos(fkInstituicao) {
     const sql = `
-        SELECT MIN(c.idInfoCurso) AS idInfoCurso, c.nomeCurso
+        SELECT
+            MIN(c.idInfoCurso) AS idInfoCurso,
+            c.nomeCurso,
+            c.ano,
+            c.tipoGrauAcademico,
+            c.tipoModalidadeEnsino,
+            c.tipoNivelAcademico
         FROM info_curso c
         JOIN importacao i ON i.idImportacao = c.fkImportacao
         JOIN usuario u ON u.idUsuario = i.fkUsuario
         WHERE u.fkInstituicao = ?
-        GROUP BY c.nomeCurso
-        ORDER BY c.nomeCurso;
+        GROUP BY
+            c.nomeCurso,
+            c.ano,
+            c.tipoGrauAcademico,
+            c.tipoModalidadeEnsino,
+            c.tipoNivelAcademico
+        ORDER BY
+            c.nomeCurso,
+            c.ano;
     `;
     return database.executar(sql, [fkInstituicao]);
 }
 
 function listarPorUsuario(idUsuario) {
     const sql = `
-        SELECT a.idAnotacao, a.titulo, a.dataAnotacao, a.texto,
-               a.fkInfoCurso, c.nomeCurso
+        SELECT
+            a.idAnotacao,
+            a.titulo,
+            a.dataAnotacao,
+            a.texto,
+            a.fkInfoCurso,
+            c.nomeCurso,
+            c.ano,
+            c.tipoGrauAcademico,
+            c.tipoModalidadeEnsino,
+            c.tipoNivelAcademico
         FROM anotacao a
-        LEFT JOIN info_curso c ON c.idInfoCurso = a.fkInfoCurso
+        LEFT JOIN info_curso c
+            ON c.idInfoCurso = a.fkInfoCurso
         WHERE a.fkUsuario = ?
         ORDER BY a.dataAnotacao DESC, a.idAnotacao DESC;
     `;
