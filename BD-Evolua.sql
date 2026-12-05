@@ -242,7 +242,7 @@ VALUES
 INSERT INTO cargo (idCargo, nome)
 VALUES 
 (1, 'Administrador'),
-(2, 'Usuário')
+(2, 'Usuário'),
 (3, 'Gestor'),
 (4, 'Analista'),
 (5, 'Coordenador'),
