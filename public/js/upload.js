@@ -79,12 +79,13 @@ async function carregarArquivos() {
         listaArquivos.innerHTML = arquivos.map(function (arquivo) {
             const tipoArquivo = arquivo.nomeArquivo.toLowerCase().endsWith(".csv") ? "CSV" : "XLS";
             const idImportacao = Number(arquivo.idImportacao);
-            const statusMysql = ["concluido", "falha"].includes(arquivo.statusMysql)
+            const statusMysql = ["concluido", "falha", "processando"].includes(arquivo.statusMysql)
                 ? arquivo.statusMysql
                 : "aguardando";
             const rotulosStatus = {
                 concluido: "Concluído",
                 falha: "Falha no MySQL",
+                processando: "Processando no MySQL",
                 aguardando: "Aguardando MySQL"
             };
             const botaoExcluir = usuarioAdministrador && Number.isSafeInteger(idImportacao) && idImportacao > 0

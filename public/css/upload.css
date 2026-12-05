@@ -249,6 +249,11 @@ h3 {
   color: #8A4B08;
 }
 
+.status-processando {
+  background: rgba(46, 91, 215, 0.1);
+  color: var(--azul);
+}
+
 .status-concluido {
   background: rgba(31, 169, 139, 0.1);
   color: var(--verde);

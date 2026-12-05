@@ -70,17 +70,20 @@ async function statusMysql(idImportacao) {
         const conteudo = await fs.promises.readFile(caminhoStatus(idImportacao), "utf8");
         let erros = 0;
         let concluido = false;
+        let processamentoIniciado = false;
 
         for (const linha of conteudo.split(/\r?\n/)) {
             const campos = linha.split("|", 4);
-            if (campos.length < 3 || campos[1] !== "MYSQL") {
+            if (campos.length < 3) {
                 continue;
             }
 
-            if (campos[2] === "OK") {
+            if (campos[1] === "MYSQL" && campos[2] === "OK") {
                 concluido = true;
-            } else if (campos[2] === "ERRO") {
+            } else if (campos[1] === "MYSQL" && campos[2] === "ERRO") {
                 erros++;
+            } else if (campos[1] === "XLSX" && campos[2] === "OK") {
+                processamentoIniciado = true;
             }
         }
 
@@ -88,7 +91,11 @@ async function statusMysql(idImportacao) {
             return "concluido";
         }
 
-        return erros >= 3 ? "falha" : "aguardando";
+        if (erros >= 3) {
+            return "falha";
+        }
+
+        return processamentoIniciado ? "processando" : "aguardando";
     } catch (erro) {
         if (erro && erro.code === "ENOENT") {
             return "aguardando";
