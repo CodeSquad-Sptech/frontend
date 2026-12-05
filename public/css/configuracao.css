@@ -29,10 +29,10 @@
 /* CARTÕES */
 
 .cartao-configuracao {
-    padding: 28px;
+    padding: 24px;
     background: var(--branco);
     border: 1px solid var(--borda);
-    border-radius: 20px;
+    border-radius: 12px;
 }
 
 .cartao-cabecalho {
@@ -91,7 +91,7 @@
     margin: 12px 0;
     padding: 10px;
     border: 1px dashed var(--borda);
-    border-radius: 12px;
+    border-radius: 10px;
     color: var(--texto-claro);
     font-size: 0.9rem;
 }

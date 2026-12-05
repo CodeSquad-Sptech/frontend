@@ -28,16 +28,59 @@ function obterChaveLogoS3(logo, idInstituicao) {
     return null;
   }
 
-  const prefixo = `https://s3.${regiao}.amazonaws.com/${bucket}/instituicoes/${idInstituicao}/logo/`;
-  const nomeObjeto = typeof logo == "string" && logo.startsWith(prefixo)
-    ? logo.slice(prefixo.length)
-    : "";
+  const prefixos = [
+    `https://s3.${regiao}.amazonaws.com/${bucket}/`,
+    `https://${bucket}.s3.${regiao}.amazonaws.com/`
+  ];
+  let nomeObjeto = "";
+  if (typeof logo == "string") {
+    for (const prefixo of prefixos) {
+      if (logo.startsWith(prefixo)) {
+        nomeObjeto = logo.slice(prefixo.length);
+        break;
+      }
+    }
+  }
 
-  if (!/^[a-f0-9-]+\.(jpg|png|webp)$/.test(nomeObjeto)) {
+  if (!/^(instituicoes\/[^/]+\/logo\/)?[a-f0-9-]+\.(jpg|png|webp)$/.test(nomeObjeto)) {
     return null;
   }
 
-  return `instituicoes/${idInstituicao}/logo/${nomeObjeto}`;
+  return nomeObjeto.startsWith("instituicoes/")
+    ? nomeObjeto
+    : `instituicoes/${idInstituicao}/logo/${nomeObjeto}`;
+}
+
+async function removerFotoPerfilS3Anterior(fotoPerfil) {
+    const bucket = process.env.S3_BUCKET_FOTO;
+    const regiao = process.env.AWS_REGION || "us-east-1";
+    if (!bucket || typeof fotoPerfil != "string") {
+      return true;
+    }
+
+    const prefixos = [
+      `https://s3.${regiao}.amazonaws.com/${bucket}/`,
+      `https://${bucket}.s3.${regiao}.amazonaws.com/`
+    ];
+    let chave = "";
+    for (const prefixo of prefixos) {
+      if (fotoPerfil.startsWith(prefixo)) {
+        chave = fotoPerfil.slice(prefixo.length);
+        break;
+      }
+    }
+
+    if (!/^usuarios\/[^/]+\/perfil\/[a-f0-9-]+\.(jpg|png|webp)$/.test(chave)) {
+      return true;
+    }
+
+    try {
+      await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: chave }));
+      return true;
+    } catch (erro) {
+      console.error("Não foi possível remover a foto anterior do S3:", erro);
+      return false;
+    }
 }
 
 async function removerLogoS3Anterior(logo, idInstituicao) {
@@ -206,9 +249,10 @@ function salvarPreferencias(req, res) {
 async function salvarPerfil(req, res) {
   const bucket = process.env.S3_BUCKET_FOTO;
   const regiao = process.env.AWS_REGION || "us-east-1";
-  const prefixoUrlS3 = bucket
-    ? `https://s3.${regiao}.amazonaws.com/${bucket}/usuarios/${req.sessao.idUsuario}/perfil/`
-    : "";
+  const prefixosUrlS3 = bucket ? [
+    `https://s3.${regiao}.amazonaws.com/${bucket}/usuarios/${req.sessao.idUsuario}/perfil/`,
+    `https://${bucket}.s3.${regiao}.amazonaws.com/usuarios/${req.sessao.idUsuario}/perfil/`
+  ] : [];
   const fotosDisponiveis = [
     "img/pessoa1.png",
     "img/pessoa2.png",
@@ -218,9 +262,15 @@ async function salvarPerfil(req, res) {
 
   if (!req.file) {
     const fotoPerfil = req.body.fotoPerfil;
-    const chaveS3 = typeof fotoPerfil == "string" && fotoPerfil.startsWith(prefixoUrlS3)
-      ? fotoPerfil.slice(prefixoUrlS3.length)
-      : "";
+    let chaveS3 = "";
+    if (typeof fotoPerfil == "string") {
+      for (const prefixo of prefixosUrlS3) {
+        if (fotoPerfil.startsWith(prefixo)) {
+          chaveS3 = fotoPerfil.slice(prefixo.length);
+          break;
+        }
+      }
+    }
     const fotoValida = fotosDisponiveis.includes(fotoPerfil) ||
       /^\/uploads\/perfil\/[a-f0-9-]+\.(jpg|png|webp)$/.test(fotoPerfil || "") ||
       /^[a-f0-9-]+\.(jpg|png|webp)$/.test(chaveS3);
@@ -230,7 +280,12 @@ async function salvarPerfil(req, res) {
     }
 
     try {
+      const configuracoes = await usuarioModel.obterConfiguracoes(req.sessao.idUsuario);
+      const fotoAnterior = configuracoes.length ? configuracoes[0].fotoPerfil : null;
       await usuarioModel.salvarPerfil(req.sessao.idUsuario, fotoPerfil);
+      if (fotoAnterior && fotoAnterior != fotoPerfil) {
+        await removerFotoPerfilS3Anterior(fotoAnterior);
+      }
       return res.json({ fotoPerfil: fotoPerfil });
     } catch (erro) {
       console.error(erro);
@@ -249,9 +304,11 @@ async function salvarPerfil(req, res) {
   }
 
   const chave = `usuarios/${req.sessao.idUsuario}/perfil/${crypto.randomUUID()}${extensao}`;
-  const url = `https://s3.${regiao}.amazonaws.com/${bucket}/${chave}`;
+  const url = `https://${bucket}.s3.${regiao}.amazonaws.com/${chave}`;
 
   try {
+    const configuracoes = await usuarioModel.obterConfiguracoes(req.sessao.idUsuario);
+    const fotoAnterior = configuracoes.length ? configuracoes[0].fotoPerfil : null;
     await s3.send(new PutObjectCommand({
       Bucket: bucket,
       Key: chave,
@@ -268,6 +325,10 @@ async function salvarPerfil(req, res) {
         console.error("Não foi possível remover a foto enviada após falha no banco:", erroRemocao);
       }
       throw erro;
+    }
+
+    if (fotoAnterior && fotoAnterior != url) {
+      await removerFotoPerfilS3Anterior(fotoAnterior);
     }
 
     return res.json({ fotoPerfil: url });
@@ -311,7 +372,7 @@ async function salvarEmpresa(req, res) {
 
       const idInstituicao = req.sessao.fkInstituicao;
       chaveNova = `instituicoes/${idInstituicao}/logo/${crypto.randomUUID()}${extensao}`;
-      logoInstituicao = `https://s3.${regiao}.amazonaws.com/${bucket}/${chaveNova}`;
+      logoInstituicao = `https://${bucket}.s3.${regiao}.amazonaws.com/${chaveNova}`;
 
       await s3.send(new PutObjectCommand({
         Bucket: bucket,
