@@ -7,6 +7,7 @@ const {
 } = require("@aws-sdk/client-s3");
 const s3 = require("../config/s3");
 const importacaoModel = require("../models/importacaoModel");
+const logsModel = require("../models/logsModel");
 const statusLogger = require("../utils/statusLogger");
 
 const TAMANHO_MAXIMO = 10 * 1024 * 1024; // 10 MB
@@ -296,6 +297,15 @@ async function enviar(req, res) {
             "OK",
             "enviado ao bucket de entrada"
         );
+        try {
+            await logsModel.registrarAcao(
+                req.sessao.idUsuario,
+                "INFO",
+                "Enviou arquivo " + nomeArquivo
+            );
+        } catch (erroLog) {
+            console.error("[ERRO] Falha ao registrar envio no MySQL:", erroLog);
+        }
         if (extensao === "xlsx") {
             await statusLogger.registrar(
                 idImportacao,
@@ -432,6 +442,23 @@ async function excluirArquivo(req, res) {
             "OK",
             "arquivo e dados excluidos"
         );
+        await statusLogger.registrar(
+            idImportacao,
+            "EXCLUSAO",
+            "OK",
+            "arquivo e dados excluidos"
+        );
+
+        try {
+            await logsModel.registrarAcao(
+                req.sessao.idUsuario,
+                "DELETE",
+                "Excluiu arquivo " + nomeArquivo
+            );
+        } catch (erroLog) {
+            console.error("[ERRO] Falha ao registrar exclusão no MySQL:", erroLog);
+        }
+
         console.info("[OK] Importação excluída: " + nomeArquivo);
 
         return res.status(200).json({
