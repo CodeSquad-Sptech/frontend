@@ -169,12 +169,6 @@ function autenticar(req, res) {
       const token = sessoes.criarSessao(usuario);
       const modoEscuro = usuario.modoEscuro == 1;
 
-      res.setHeader(
-        "Set-Cookie",
-        "evolua_sessao=" + token + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=" +
-        (sessoes.DURACAO_SESSAO / 1000)
-      );
-
       return res.json({
         token: token,
         id: usuario.idUsuario,
@@ -426,7 +420,6 @@ function sair(req, res) {
     sessoes.encerrarSessao(sessao.token);
   }
 
-  res.setHeader("Set-Cookie", "evolua_sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
   return res.status(204).end();
 }
 
