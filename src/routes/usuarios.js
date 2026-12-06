@@ -80,4 +80,8 @@ router.use(function (erro, req, res, next) {
     return res.status(500).send("Erro no servidor.");
 });
 
+router.patch("/configuracoes/alteracoes", exigirSessao, function (req, res) {
+    usuarioController.salvarAlteracoes(req, res);
+});
+
 module.exports = router;

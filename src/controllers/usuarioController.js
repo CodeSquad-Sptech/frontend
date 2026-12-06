@@ -206,8 +206,8 @@ function cadastrar(req, res) {
           return;
         }
  */
-        return res.status(201).json({ mensagem: "Cadastro realizado!" });
-      })
+      return res.status(201).json({ mensagem: "Cadastro realizado!" });
+    })
     .catch(function (erro) {
       console.error(erro);
       if (!res.headersSent) {
@@ -216,11 +216,29 @@ function cadastrar(req, res) {
     });
 }
 
+function salvarAlteracoes(req, res) {
+  const nome = req.body.nomeServer ? req.body.nomeServer : null;
+  const email = req.body.emailServer ? req.body.emailServer : null;
+  const senha = req.body.senhaServer ? req.body.senhaServer : null;
+  const id = req.body.idServer ? req.body.idServer : null;
+
+    usuarioModel
+      .atualizarDados(id, nome, email, senha)
+      .then(function () {
+        return res.json({ mensagem: "Alterações salvas com sucesso!" });
+      })
+      .catch(function (erro) {
+        console.error(erro);
+        return res.status(500).send("Não foi possível salvar as alterações.");
+      });
+}
+
 module.exports = {
   autenticar,
   obterConfiguracoes,
   salvarPerfil,
   salvarPreferencias,
   sair,
-  cadastrar
-};
+  cadastrar,
+  salvarAlteracoes
+}

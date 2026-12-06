@@ -6,14 +6,20 @@ const campoNomeEmpresa = document.getElementById("nomeEmpresa");
 const campoTamanhoFonte = document.getElementById("tamanhoFonte");
 const campoTema = document.getElementById("tema");
 const formularioAparencia = document.getElementById("formAparencia");
+const formularioInformacoesPessoais = document.getElementById("formInformacoesPessoais");
 const formularioAdministrador = document.getElementById("formAdministrador");
 const listaAdministradores = document.getElementById("listaAdministradores");
 const mensagemPerfil = document.getElementById("mensagemPerfil");
 const mensagemAparencia = document.getElementById("mensagemAparencia");
+const mensagemPessoal = document.getElementById("mensagemPessoal");
 const mensagemAdministrador = document.getElementById("mensagemAdministrador");
 const campoNomeAdministrador = document.getElementById("nomeAdministrador");
 const campoEmailAdministrador = document.getElementById("emailAdministrador");
+const nomeUsuario = document.getElementById("nomeUsuario");
+const emailUsuario = document.getElementById("emailUsuario");
+const senhaUsuario = document.getElementById("senhaUsuario");
 const botaoSalvarPerfil = document.getElementById("botaoSalvarPerfil");
+const cartaoAdm = document.getElementById("cartaoAdm");
 const usuarioAdministrador =
     sessionStorage.ADMINISTRADOR == "1" ||
     sessionStorage.ADMINISTRADOR == "true";
@@ -24,6 +30,67 @@ let arquivoFotoSelecionado = null;
 function mostrarMensagemConfiguracao(elemento, mensagem) {
     elemento.textContent = mensagem;
     elemento.hidden = !mensagem;
+}
+
+function salvarAlteracoes(evento) {
+    evento.preventDefault();
+    mostrarMensagemConfiguracao(mensagemPessoal, "");
+
+    const nome = nomeUsuario.value.trim();
+    const email = emailUsuario.value.trim();
+    const senha = senhaUsuario.value;
+    const id = sessionStorage.ID_USUARIO || null;
+
+    if (id === null) {
+        mostrarMensagemConfiguracao(
+            mensagemPessoal,
+            "Não foi possível identificar o usuário. Usuario invalido."
+        );
+        return;
+    }
+
+    if (!nome && !email && !senha) {
+        mostrarMensagemConfiguracao(
+            mensagemPessoal,
+            "Preencha ao menos um campo para salvar as alterações."
+        );
+        return;
+    }
+
+    fetch("/usuarios/configuracoes/alteracoes", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            nomeServer: nome || null,
+            emailServer: email || null,
+            senhaServer: senha || null,
+            idServer: id
+        })
+    })
+    .then(function (resposta) {
+        mensagemPessoal.textContent = "";
+        if (!resposta.ok) {
+            mostrarMensagemConfiguracao(
+                mensagemPessoal,
+                "Não foi possível salvar as alterações."
+            );
+        } else {
+            mostrarMensagemConfiguracao(
+                mensagemPessoal,
+                "Alterações salvas com sucesso!"
+            );
+            nomeUsuario.value = "";
+            emailUsuario.value = "";
+            senhaUsuario.value = "";
+        }
+    })
+    .catch(function (erro) {
+        console.error(erro);
+        mostrarMensagemConfiguracao(
+            mensagemPessoal,
+            "Erro ao salvar alterações."
+        );
+    });
 }
 
 function configurarAcessoConfiguracoes() {
@@ -351,13 +418,23 @@ function adicionarAdministrador(evento) {
     );
 }
 
+function mostrarAdm() {
+    if (usuarioAdministrador) {
+        cartaoAdm.style.display = "block";
+    } else {
+        cartaoAdm.style.display = "none";
+    }
+}
+
 opcoesFoto.addEventListener("click", clicarNasOpcoesDeFoto);
 campoFoto.addEventListener("change", escolherFoto);
 campoTema.addEventListener("change", atualizarTemaSelecionado);
 formularioPerfilEmpresa.addEventListener("submit", salvarPerfilEmpresa);
 formularioAparencia.addEventListener("submit", salvarAparencia);
+formularioInformacoesPessoais.addEventListener("submit", salvarAlteracoes);
 listaAdministradores.addEventListener("click", clicarNaListaDeAdministradores);
 formularioAdministrador.addEventListener("submit", adicionarAdministrador);
 configurarAcessoConfiguracoes();
 mostrarAdministradores();
 carregarConfiguracoes();
+mostrarAdm();
