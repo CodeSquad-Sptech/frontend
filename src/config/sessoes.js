@@ -15,22 +15,20 @@ function criarSessao(usuario) {
 }
 
 function buscarSessao(req) {
-    const cookies = req.headers.cookie || "";
+    const autorizacao = req.headers.authorization || "";
+    const token = autorizacao.startsWith("Bearer ")
+        ? autorizacao.substring(7)
+        : null;
 
-    for (const cookie of cookies.split("; ")) {
-        if (cookie.startsWith("evolua_sessao=")) {
-            const token = cookie.substring("evolua_sessao=".length);
-            const sessao = sessoes.get(token);
+    if (!token) return null;
 
-            if (sessao && sessao.expiraEm > Date.now()) {
-                return { token: token, dados: sessao };
-            }
+    const sessao = sessoes.get(token);
 
-            sessoes.delete(token);
-            return null;
-        }
+    if (sessao && sessao.expiraEm > Date.now()) {
+        return { token: token, dados: sessao };
     }
 
+    sessoes.delete(token);
     return null;
 }
 

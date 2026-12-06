@@ -122,6 +122,7 @@
           }
 
           return resposta.json().then(function (json) {
+            sessionStorage.setItem("evolua_token", json.token);
             sessionStorage.EMAIL_USUARIO = json.email;
             sessionStorage.NOME_USUARIO = json.nome;
             sessionStorage.ID_USUARIO = json.id;

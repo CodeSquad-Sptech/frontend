@@ -176,6 +176,7 @@ function autenticar(req, res) {
       );
 
       return res.json({
+        token: token,
         id: usuario.idUsuario,
         email: usuario.email,
         nome: usuario.nome,
