@@ -23,6 +23,7 @@ const botaoDirecaoOrdenacao = document.getElementById("botaoDirecaoOrdenacao");
 
 function aplicarFiltros(lista) {
     let resultado = [...lista];
+    
     const cursoSelecionado = filtroCurso.value;
     const tipoOrdenacao = filtroOrdenacao.value;
 
