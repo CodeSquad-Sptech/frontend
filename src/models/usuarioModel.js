@@ -179,6 +179,21 @@ function salvarPreferencias(idUsuario, tema, tamanhoFonte) {
     );
 }
 
+function atualizarDados(id, nome, email, senha) {
+    const instrucaoSql = `
+        UPDATE usuario
+        SET nome = COALESCE(?, nome),
+            email = COALESCE(?, email),
+            senha = COALESCE(?, senha)
+        WHERE idUsuario = ?;
+    `;
+
+    return database.executar(
+        instrucaoSql,
+        [nome, email, senha, id]
+    );
+}
+
 module.exports = {
     autenticar,
     buscarInstituicaoPorCodigo,
@@ -186,5 +201,6 @@ module.exports = {
     criarConfiguracao,
     obterConfiguracoes,
     salvarPerfil,
-    salvarPreferencias
+    salvarPreferencias,
+    atualizarDados
 };

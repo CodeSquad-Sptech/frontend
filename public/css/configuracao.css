@@ -63,6 +63,7 @@
 
 .cartao-configuracao input[type="text"],
 .cartao-configuracao input[type="email"],
+.cartao-configuracao input[type="password"],
 .cartao-configuracao select {
     width: 100%;
     min-height: 44px;
