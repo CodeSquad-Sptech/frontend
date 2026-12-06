@@ -138,6 +138,26 @@ async function restaurarObjetos(objetos) {
     }
 }
 
+async function restaurarStatus(objeto) {
+    if (!objeto) return;
+
+    const parametros = {
+        Bucket: objeto.Bucket,
+        Key: objeto.Key,
+        Body: objeto.Body
+    };
+
+    if (objeto.ContentType) {
+        parametros.ContentType = objeto.ContentType;
+    }
+
+    if (Object.keys(objeto.Metadata).length > 0) {
+        parametros.Metadata = objeto.Metadata;
+    }
+
+    await s3.send(new PutObjectCommand(parametros));
+}
+
 async function enviar(req, res) {
     const arquivo = req.file;
     const nomeArquivo = arquivo ? sanitizarNomeArquivo(arquivo.originalname) : "";
@@ -172,17 +192,16 @@ async function enviar(req, res) {
     }
 
     try {
-    const existente = await importacaoModel.buscarPorNomeNaInstituicao(
-        nomeArquivo,
-        req.sessao.fkInstituicao
-    );
-
-    if (existente.length > 0) {
-        return res.status(409).send(
-            "Já existe uma importação com esse nome nesta instituição."
+        const existente = await importacaoModel.buscarPorNomeNaInstituicao(
+            nomeArquivo,
+            req.sessao.fkInstituicao
         );
-    }
-    
+
+        if (existente.length > 0) {
+            return res.status(409).send(
+                "Já existe uma importação com esse nome nesta instituição."
+            );
+        }
     } catch (erro) {
         console.error("[ERRO] Falha ao verificar importação existente: " +
             (erro && erro.name ? erro.name : "Erro desconhecido"));
@@ -374,23 +393,44 @@ async function excluirArquivo(req, res) {
 
         const base = nomeArquivo.slice(0, -extensao.length - 1);
         const chaveXlsx = extensao === "xlsx" ? nomeArquivo : `${base}.xlsx`;
+
         const chavesObjetos = [
             { Bucket: bucket, Key: nomeArquivo },
-            { Bucket: bucket, Key: chaveXlsx },
-            { Bucket: bucketLimpo, Key: `Arquivos/${chaveXlsx}` }
-        ].filter(function (objeto, indice, objetos) {
-            return objetos.findIndex(function (outro) {
-                return outro.Bucket === objeto.Bucket && outro.Key === objeto.Key;
-            }) === indice;
-        });
+            { Bucket: bucketLimpo, Key: chaveXlsx },
+            { Bucket: bucketLimpo, Key: `Dados/importacao-${idImportacao}.json` }
+        ];
+
+        const chaveStatus = `Status/registro-${idImportacao}.json`;
         let objetosSalvos = [];
+        let statusSalvo = null;
+
         try {
             const removida = await importacaoModel.removerDadosPorInstituicao(
                 idImportacao,
                 fkInstituicao,
                 async function () {
+                    statusSalvo = await capturarObjeto(bucketLimpo, chaveStatus);
+
+                    if (!statusSalvo) {
+                        throw new Error("Registro de status não encontrado.");
+                    }
+
+                    const dadosStatus = JSON.parse(statusSalvo.Body.toString("utf8"));
+                    dadosStatus.apagado = "✓";
+
+                    await s3.send(new PutObjectCommand({
+                        Bucket: bucketLimpo,
+                        Key: chaveStatus,
+                        Body: JSON.stringify(dadosStatus, null, 2),
+                        ContentType: "application/json"
+                    }));
+
                     for (const chaveObjeto of chavesObjetos) {
-                        const objeto = await capturarObjeto(chaveObjeto.Bucket, chaveObjeto.Key);
+                        const objeto = await capturarObjeto(
+                            chaveObjeto.Bucket,
+                            chaveObjeto.Key
+                        );
+
                         if (objeto) {
                             objetosSalvos.push(objeto);
                         }
@@ -404,44 +444,34 @@ async function excluirArquivo(req, res) {
                     }
                 }
             );
+
             if (!removida) {
                 return res.status(404).send("Arquivo não encontrado.");
             }
         } catch (erro) {
             try {
                 await restaurarObjetos(objetosSalvos);
+                await restaurarStatus(statusSalvo);
             } catch (erroRestauracao) {
-                console.error("[ERRO] Falha ao restaurar arquivos após exclusão incompleta: " +
-                    (erroRestauracao && erroRestauracao.name
-                        ? erroRestauracao.name
-                        : "Erro desconhecido"));
-                await statusLogger.registrar(
-                    idImportacao,
-                    "EXCLUSAO",
-                    "ERRO",
-                    "falha ao compensar exclusao"
-                );
+                console.error("[ERRO] Falha ao restaurar arquivos ou status:", erroRestauracao);
                 return res.status(500).send(
-                    "A exclusão falhou e a restauração dos arquivos precisa ser verificada."
+                    "A exclusão falhou e a restauração precisa ser verificada."
                 );
             }
+
             await statusLogger.registrar(
                 idImportacao,
                 "EXCLUSAO",
                 "ERRO",
                 erro && erro.name ? erro.name : "Erro desconhecido"
             );
-            console.error("[ERRO] Falha ao excluir importação: " +
-                (erro && erro.name ? erro.name : "Erro desconhecido"));
-            return res.status(500).send("Não foi possível concluir a exclusão do arquivo e dos dados.");
+
+            console.error("[ERRO] Falha ao excluir importação:", erro);
+            return res.status(500).send(
+                "Não foi possível concluir a exclusão do arquivo e dos dados."
+            );
         }
 
-        await statusLogger.registrar(
-            idImportacao,
-            "EXCLUSAO",
-            "OK",
-            "arquivo e dados excluidos"
-        );
         await statusLogger.registrar(
             idImportacao,
             "EXCLUSAO",
