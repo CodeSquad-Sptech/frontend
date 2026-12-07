@@ -214,15 +214,21 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    color: #FFFFFF;
-    background: #C0392B;
-    border: 2px solid var(--branco);
+    color: #C0392B;
+    background: rgba(255, 255, 255, 0.78);
+    border: 2px solid transparent;
     border-radius: 50%;
     font: inherit;
     font-size: 15px;
     font-weight: 700;
     line-height: 1;
     cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.botao-remover-foto:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: #C0392B;
 }
 
 .botao-remover-foto:focus-visible {

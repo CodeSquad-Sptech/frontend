@@ -111,6 +111,7 @@ function sincronizarInstituicao() {
 
 aplicarPreferencias();
 sincronizarInstituicao();
+window.addEventListener("pageshow", sincronizarInstituicao);
 document.addEventListener("visibilitychange", function () {
     if (document.visibilityState == "visible") {
         sincronizarInstituicao();

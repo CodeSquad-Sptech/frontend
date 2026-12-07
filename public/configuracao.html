@@ -112,14 +112,14 @@
                 <label for="logoEmpresa">Logo da empresa</label>
                 <small class="ajuda-foto">Envie uma imagem JPG, PNG ou WebP. Limite: 2 MB.</small>
                 <div class="controles-logo-empresa">
-                    <label class="opcao-foto opcao-enviar-foto seletor-logo-empresa" for="logoEmpresa" aria-label="Enviar ou trocar a logo da empresa">
-                        <span>+</span>
-                        <input id="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp">
-                    </label>
                     <div class="foto-enviada logo-enviada" id="logoEmpresaEnviada" hidden>
                         <img id="previsualizacaoLogoEmpresa" alt="Logo da empresa enviada">
                         <button class="botao-remover-foto" id="removerLogoEmpresa" type="button" aria-label="Remover logo da empresa">−</button>
                     </div>
+                    <label class="opcao-foto opcao-enviar-foto seletor-logo-empresa" for="logoEmpresa" aria-label="Enviar ou trocar a logo da empresa">
+                        <span>+</span>
+                        <input id="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp">
+                    </label>
                 </div>
                 <button class="botao-salvar" type="submit">Salvar dados da empresa</button>
                 <p class="mensagem-configuracao" id="mensagemEmpresa" aria-live="polite" hidden></p>
