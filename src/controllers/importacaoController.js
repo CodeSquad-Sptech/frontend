@@ -138,26 +138,6 @@ async function restaurarObjetos(objetos) {
     }
 }
 
-async function restaurarStatus(objeto) {
-    if (!objeto) return;
-
-    const parametros = {
-        Bucket: objeto.Bucket,
-        Key: objeto.Key,
-        Body: objeto.Body
-    };
-
-    if (objeto.ContentType) {
-        parametros.ContentType = objeto.ContentType;
-    }
-
-    if (Object.keys(objeto.Metadata).length > 0) {
-        parametros.Metadata = objeto.Metadata;
-    }
-
-    await s3.send(new PutObjectCommand(parametros));
-}
-
 async function enviar(req, res) {
     const arquivo = req.file;
     const nomeArquivo = arquivo ? sanitizarNomeArquivo(arquivo.originalname) : "";
@@ -393,17 +373,17 @@ async function excluirArquivo(req, res) {
 
         const base = nomeArquivo.slice(0, -extensao.length - 1);
         const chaveXlsx = extensao === "xlsx" ? nomeArquivo : `${base}.xlsx`;
+        const chaveStatus = `Status/registro-${idImportacao}.json`;
 
         const chavesObjetos = [
             { Bucket: bucket, Key: nomeArquivo },
             { Bucket: bucketLimpo, Key: chaveXlsx },
-            { Bucket: bucketLimpo, Key: `Dados/importacao-${idImportacao}.json` }
+            { Bucket: bucketLimpo, Key: `Dados/importacao-${idImportacao}.json` },
+            { Bucket: bucketLimpo, Key: chaveStatus }
         ];
 
-        const chaveStatus = `Status/registro-${idImportacao}.json`;
         let objetosSalvos = [];
         let statusSalvo = null;
-
         try {
             const removida = await importacaoModel.removerDadosPorInstituicao(
                 idImportacao,
@@ -414,16 +394,6 @@ async function excluirArquivo(req, res) {
                     if (!statusSalvo) {
                         throw new Error("Registro de status não encontrado.");
                     }
-
-                    const dadosStatus = JSON.parse(statusSalvo.Body.toString("utf8"));
-                    dadosStatus.apagado = "✓";
-
-                    await s3.send(new PutObjectCommand({
-                        Bucket: bucketLimpo,
-                        Key: chaveStatus,
-                        Body: JSON.stringify(dadosStatus, null, 2),
-                        ContentType: "application/json"
-                    }));
 
                     for (const chaveObjeto of chavesObjetos) {
                         const objeto = await capturarObjeto(
@@ -451,7 +421,6 @@ async function excluirArquivo(req, res) {
         } catch (erro) {
             try {
                 await restaurarObjetos(objetosSalvos);
-                await restaurarStatus(statusSalvo);
             } catch (erroRestauracao) {
                 console.error("[ERRO] Falha ao restaurar arquivos ou status:", erroRestauracao);
                 return res.status(500).send(
@@ -501,7 +470,7 @@ async function excluirArquivo(req, res) {
     }
 }
 
-async function statusImportacaoS3(idImportacao, importacao) {
+async function statusImportacaoS3(idImportacao) {
     const objeto = await capturarObjeto(
         process.env.S3_BUCKET_LIMPO,
         `Status/registro-${idImportacao}.json`
@@ -511,28 +480,11 @@ async function statusImportacaoS3(idImportacao, importacao) {
 
     const registro = JSON.parse(objeto.Body.toString("utf8"));
 
-    if (
-        registro.conversao === "✓" &&
-        registro.logConversaoRegistrado !== true
-    ) {
-        await logsModel.registrarAcao(
-            importacao.fkUsuario,
-            "INFO",
-            importacao.nomeArquivo + " convertido"
-        );
-
-        registro.logConversaoRegistrado = true;
-
-        await s3.send(new PutObjectCommand({
-            Bucket: process.env.S3_BUCKET_LIMPO,
-            Key: `Status/registro-${idImportacao}.json`,
-            Body: JSON.stringify(registro, null, 2),
-            ContentType: "application/json"
-        }));
-    }
-
     if (registro.importado === "✓") return "enviado";
-    if (Number(registro.tentativasMysql || 0) >= 3) return "erro";
+
+    for (const etapa of ["chegada", "conversao", "limpeza", "extracao", "importado"]) {
+        if (registro[etapa] === "✗") return "erro";
+    }
 
     return "processando";
 }
@@ -542,9 +494,8 @@ async function listar(req, res) {
         const importacoes = await importacaoModel.listarPorInstituicao(req.sessao.fkInstituicao);
         const importacoesComStatus = await Promise.all(
             importacoes.map(async function (importacao) {
-             const status = await statusImportacaoS3(
-                Number(importacao.idImportacao),
-                importacao
+            const status = await statusImportacaoS3(
+                Number(importacao.idImportacao)
             );
             return Object.assign({}, importacao, { status: status });
                         })
