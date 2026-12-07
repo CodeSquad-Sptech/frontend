@@ -4,7 +4,7 @@ USE evolua;
 CREATE TABLE instituicao (
     idInstituicao INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL,
-    logo VARCHAR(255),
+    logo MEDIUMBLOB,
     cnpj VARCHAR(14) UNIQUE,
     uf VARCHAR(2),
     cidade VARCHAR(100),
