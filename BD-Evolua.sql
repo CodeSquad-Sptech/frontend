@@ -36,7 +36,7 @@ CREATE TABLE usuario (
 
 CREATE TABLE configuracao (
     fkUsuario INT PRIMARY KEY,
-    fotoPerfil VARCHAR(255) DEFAULT 'img/usuarioSemFoto.png',
+    fotoPerfil MEDIUMBLOB,
     modoEscuro TINYINT DEFAULT 0,
     tamanhoFonte INT DEFAULT 16,
     CONSTRAINT fkConfiguracaoUsuario

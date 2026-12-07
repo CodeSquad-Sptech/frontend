@@ -106,7 +106,7 @@ function cadastrar(nome, email, senha, idInstituicao) {
         instrucaoSql,
         [nome, email, gerarHashSenha(senha), idInstituicao]
     ).then(function (resultado) {
-        return criarConfiguracao(resultado.insertId, "img/usuarioSemFoto.png")
+        return criarConfiguracao(resultado.insertId, null)
             .then(function () {
                 return resultado;
             });
