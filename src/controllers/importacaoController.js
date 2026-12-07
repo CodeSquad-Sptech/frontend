@@ -319,8 +319,8 @@ async function enviar(req, res) {
         try {
             await logsModel.registrarAcao(
                 req.sessao.idUsuario,
-                "INFO",
-                "Enviou arquivo " + nomeArquivo
+                "UPLOAD",
+                nomeArquivo
             );
         } catch (erroLog) {
             console.error("[ERRO] Falha ao registrar envio no MySQL:", erroLog);
@@ -483,7 +483,7 @@ async function excluirArquivo(req, res) {
             await logsModel.registrarAcao(
                 req.sessao.idUsuario,
                 "DELETE",
-                "Excluiu arquivo " + nomeArquivo
+                nomeArquivo
             );
         } catch (erroLog) {
             console.error("[ERRO] Falha ao registrar exclusão no MySQL:", erroLog);
@@ -501,16 +501,53 @@ async function excluirArquivo(req, res) {
     }
 }
 
+async function statusImportacaoS3(idImportacao, importacao) {
+    const objeto = await capturarObjeto(
+        process.env.S3_BUCKET_LIMPO,
+        `Status/registro-${idImportacao}.json`
+    );
+
+    if (!objeto) return "processando";
+
+    const registro = JSON.parse(objeto.Body.toString("utf8"));
+
+    if (
+        registro.conversao === "✓" &&
+        registro.logConversaoRegistrado !== true
+    ) {
+        await logsModel.registrarAcao(
+            importacao.fkUsuario,
+            "INFO",
+            importacao.nomeArquivo + " convertido"
+        );
+
+        registro.logConversaoRegistrado = true;
+
+        await s3.send(new PutObjectCommand({
+            Bucket: process.env.S3_BUCKET_LIMPO,
+            Key: `Status/registro-${idImportacao}.json`,
+            Body: JSON.stringify(registro, null, 2),
+            ContentType: "application/json"
+        }));
+    }
+
+    if (registro.importado === "✓") return "enviado";
+    if (Number(registro.tentativasMysql || 0) >= 3) return "erro";
+
+    return "processando";
+}
+
 async function listar(req, res) {
     try {
         const importacoes = await importacaoModel.listarPorInstituicao(req.sessao.fkInstituicao);
         const importacoesComStatus = await Promise.all(
             importacoes.map(async function (importacao) {
-                const statusMysql = await statusLogger.statusMysql(
-                    Number(importacao.idImportacao)
-                );
-                return Object.assign({}, importacao, { statusMysql: statusMysql });
-            })
+             const status = await statusImportacaoS3(
+                Number(importacao.idImportacao),
+                importacao
+            );
+            return Object.assign({}, importacao, { status: status });
+                        })
         );
         return res.json(importacoesComStatus);
     } catch (erro) {

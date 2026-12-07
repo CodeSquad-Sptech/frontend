@@ -11,7 +11,7 @@ function CriarLog(nivel, mensagem) {
 function registrarAcao(idUsuario, nivel, mensagem) {
     const instrucaoSql = `
         INSERT INTO logs (empresa, funcionario, nivel, mensagem, dataHora)
-        SELECT 'Evolua', nome, ?, ?, CURDATE()
+        SELECT 'Evolua', nome, ?, ?, NOW()
         FROM usuario
         WHERE idUsuario = ?;
     `;

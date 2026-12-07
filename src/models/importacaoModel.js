@@ -174,7 +174,8 @@ function removerDadosPorInstituicao(idImportacao, fkInstituicao, antesDeConfirma
 
 function listarPorInstituicao(fkInstituicao) {
     const instrucaoSql = `
-        SELECT i.idImportacao, i.nomeArquivo, i.dataImportacao, u.nome AS enviadoPor
+        SELECT i.idImportacao, i.nomeArquivo, i.dataImportacao,
+        i.fkUsuario, u.nome AS enviadoPor
         FROM importacao i
         JOIN usuario u ON u.idUsuario = i.fkUsuario
         WHERE u.fkInstituicao = ?

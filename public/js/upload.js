@@ -79,14 +79,14 @@ async function carregarArquivos() {
         listaArquivos.innerHTML = arquivos.map(function (arquivo) {
             const tipoArquivo = arquivo.nomeArquivo.toLowerCase().endsWith(".csv") ? "CSV" : "XLS";
             const idImportacao = Number(arquivo.idImportacao);
-            const statusMysql = ["concluido", "falha", "processando"].includes(arquivo.statusMysql)
-                ? arquivo.statusMysql
-                : "aguardando";
+            const status = ["enviado", "erro", "processando"].includes(arquivo.status)
+                ? arquivo.status
+                : "processando";
+
             const rotulosStatus = {
-                concluido: "Concluído",
-                falha: "Falha no MySQL",
-                processando: "Processando no MySQL",
-                aguardando: "Aguardando MySQL"
+                enviado: "Enviado",
+                erro: "Erro",
+                processando: "Processando"
             };
             const botaoExcluir = usuarioAdministrador && Number.isSafeInteger(idImportacao) && idImportacao > 0
                 ? `<button class="botao-excluir-arquivo" type="button" data-id-importacao="${idImportacao}" aria-label="Apagar arquivo do bucket" title="Apagar arquivo do bucket"><img src="img/lixeira.png" alt="" /></button>`

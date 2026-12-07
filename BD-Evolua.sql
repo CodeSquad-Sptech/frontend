@@ -229,7 +229,7 @@ CREATE TABLE logs (
     funcionario VARCHAR(45),
     nivel VARCHAR(7),
     mensagem VARCHAR(100),
-    dataHora DATE
+    dataHora DATETIME
 );
 
 
