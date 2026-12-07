@@ -1,4 +1,5 @@
 const usuarioModel = require("../models/usuarioModel");
+const logsModel = require("../models/logsModel");
 const path = require("path");
 const crypto = require("crypto");
 const fs = require("fs");
@@ -464,7 +465,15 @@ function cadastrar(req, res) {
           return;
         }
  */
-        return res.status(201).json({ mensagem: "Cadastro realizado!" });
+        return logsModel.registrarAcao(
+          resultadoCadastro.insertId,
+          "CADASTRO",
+          "Cadastro realizado"
+        ).catch(function (erro) {
+          console.error("Não foi possível registrar o cadastro:", erro);
+        }).then(function () {
+          return res.status(201).json({ mensagem: "Cadastro realizado!" });
+        });
       })
     .catch(function (erro) {
       console.error(erro);
