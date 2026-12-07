@@ -81,8 +81,8 @@ function autenticar(email, senha) {
 
 function buscarInstituicaoPorCodigo(codigo) {
     const instrucaoSql = `
-        SELECT idInstituicao
-        FROM instituicao
+        SELECT fkInstituicao
+        FROM codigos
         WHERE codigo = ?;
     `;
 
@@ -95,11 +95,11 @@ function cadastrar(nome, email, senha, idInstituicao) {
             nome,
             email,
             senha,
-            administrador,
             ativo,
-            fkInstituicao
+            fkInstituicao,
+            fkCargo
         )
-        VALUES (?, ?, ?, 0, 1, ?);
+        VALUES (?, ?, ?, 1, ?, 2);
     `;
 
     return database.executar(

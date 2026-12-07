@@ -1,6 +1,14 @@
 CREATE DATABASE evolua;
 USE evolua;
 
+CREATE TABLE codigos (
+    idCodigo INT PRIMARY KEY AUTO_INCREMENT,
+    codigo VARCHAR(10) UNIQUE,
+    criadoEm DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expiraEm DATETIME NOT NULL DEFAULT(CURRENT_TIMESTAMP + INTERVAL 7 DAY),
+    ativo TINYINT DEFAULT 1
+);
+
 CREATE TABLE instituicao (
     idInstituicao INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL,
@@ -8,9 +16,11 @@ CREATE TABLE instituicao (
     cnpj VARCHAR(14) UNIQUE,
     uf VARCHAR(2),
     cidade VARCHAR(100),
-    codigo VARCHAR(10),
     dataCadastro DATE,
-    ativo TINYINT NOT NULL
+    ativo TINYINT NOT NULL,
+    fkCodigo INT,
+    CONSTRAINT fkInstituicaoCodigo
+        FOREIGN KEY (fkCodigo) REFERENCES codigos(idCodigo)
 );
 
 CREATE TABLE cargo (
@@ -23,7 +33,6 @@ CREATE TABLE usuario (
     nome VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     senha VARCHAR(255) NOT NULL,
-    administrador INT,
     ativo TINYINT NOT NULL,
     imagem VARCHAR(100),
     fkInstituicao INT NOT NULL,
@@ -232,12 +241,13 @@ CREATE TABLE logs (
     dataHora DATETIME
 );
 
+INSERT INTO codigos VALUES
+(1, "1234567890", default, "2027-01-01 00:00:00", default);
 
 INSERT INTO instituicao
-(idInstituicao, nome, cnpj, uf, cidade, codigo, dataCadastro, ativo)
+(idInstituicao, nome, cnpj, uf, cidade, dataCadastro, ativo, fkCodigo)
 VALUES
-(1, 'Evolua', '00000000000008', 'SP', 'São Paulo', 'GRUPO8', '2020-01-01', 1);
-
+(1, 'Evolua', '00000000000008', 'SP', 'São Paulo', '2020-01-01', 1, 1);
 
 INSERT INTO cargo (idCargo, nome)
 VALUES 
@@ -251,11 +261,11 @@ VALUES
 
 
 INSERT INTO usuario
-(idUsuario, nome, email, senha, administrador, ativo, fkInstituicao, fkCargo)
+(idUsuario, nome, email, senha, ativo, fkInstituicao, fkCargo)
 VALUES
-(1, 'Julia', 'julia@teste.com', '12345678', 1, 1, 1, 1),
-(2, 'Vitor', 'vitor@teste.com', '12345678', 1, 1, 1, 1),
-(3, 'Gi', 'gi@teste.com', '12345678', 1, 1, 1, 1),
-(4, 'Lucas', 'lucas@teste.com', '12345678', 1, 1, 1, 1),
-(5, 'Pietro', 'pietro@teste.com', '12345678', 1, 1, 1, 1),
-(6, 'Everton', 'everton@teste.com', '12345678', 1, 1, 1, 1);
+(1, 'Julia', 'julia@teste.com', '12345678', 1, 1, 1),
+(2, 'Vitor', 'vitor@teste.com', '12345678', 1, 1, 1),
+(3, 'Gi', 'gi@teste.com', '12345678', 1, 1, 1),
+(4, 'Lucas', 'lucas@teste.com', '12345678', 1, 1, 1),
+(5, 'Pietro', 'pietro@teste.com', '12345678', 1, 1, 1),
+(6, 'Everton', 'everton@teste.com', '12345678', 1, 1, 1);
