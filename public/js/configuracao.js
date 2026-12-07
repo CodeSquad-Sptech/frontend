@@ -39,10 +39,26 @@ let fotoPerfilPersonalizada = false;
 let salvandoFoto = false;
 let removendoFotoPerfil = false;
 let removendoLogoEmpresa = false;
+const temporizadoresMensagem = new WeakMap();
 
 function mostrarMensagemConfiguracao(elemento, mensagem) {
+    const temporizador = temporizadoresMensagem.get(elemento);
+    if (temporizador) {
+        clearTimeout(temporizador);
+        temporizadoresMensagem.delete(elemento);
+    }
+
     elemento.textContent = mensagem;
     elemento.hidden = !mensagem;
+}
+
+function mostrarMensagemTemporaria(elemento, mensagem) {
+    mostrarMensagemConfiguracao(elemento, mensagem);
+    temporizadoresMensagem.set(elemento, setTimeout(function () {
+        elemento.textContent = "";
+        elemento.hidden = true;
+        temporizadoresMensagem.delete(elemento);
+    }, 3000));
 }
 
 function configurarAcessoConfiguracoes() {
@@ -207,6 +223,7 @@ function escolherFoto() {
     fotoPreviewTemporaria = URL.createObjectURL(arquivo);
     mostrarPrevisualizacaoFotoPerfil(fotoPreviewTemporaria, true);
     mostrarFotoSelecionada("foto-enviada");
+    mostrarMensagemConfiguracao(mensagemPerfil, "Salve a nova foto de perfil.");
 }
 
 function restaurarFotoSalvaSeNecessario() {
@@ -252,6 +269,7 @@ function escolherLogoEmpresa() {
     const urlTemporaria = URL.createObjectURL(arquivo);
     mostrarPrevisualizacaoLogo(urlTemporaria);
     logoPreviewTemporaria = urlTemporaria;
+    mostrarMensagemConfiguracao(mensagemEmpresa, "Salve a nova foto institucional.");
 }
 
 function salvarEmpresa(evento) {
@@ -267,6 +285,7 @@ function salvarEmpresa(evento) {
         return;
     }
 
+    const logoFoiSelecionada = Boolean(logoEmpresaSelecionada);
     const dados = new FormData();
     dados.append("nomeInstituicao", nome);
     if (logoEmpresaSelecionada) {
@@ -295,10 +314,14 @@ function salvarEmpresa(evento) {
             campoLogoEmpresa.value = "";
             mostrarPrevisualizacaoLogo(sessionStorage.LOGO_EMPRESA);
             aplicarPreferencias();
-            mostrarMensagemConfiguracao(
-                mensagemEmpresa,
-                resultado.aviso || "Dados da empresa salvos."
-            );
+            if (logoFoiSelecionada) {
+                mostrarMensagemTemporaria(mensagemEmpresa, "Concluído!");
+            } else {
+                mostrarMensagemConfiguracao(
+                    mensagemEmpresa,
+                    resultado.aviso || "Dados da empresa salvos."
+                );
+            }
         })
         .catch(function (erro) {
             console.error(erro);
@@ -397,14 +420,20 @@ function enviarPerfilSelecionado(foto, arquivoSelecionado) {
             mostrarFotoSelecionada(fotoSelecionada);
             aplicarPreferencias();
 
-            let mensagem = "Perfil salvo.";
+            let mensagem = "Concluído!";
+            let mensagemTemporaria = true;
             try {
                 gravarConfiguracaoSalva({ fotoPerfil: resultado.fotoPerfil });
             } catch (erro) {
                 console.error("Não foi possível atualizar as preferências locais:", erro);
                 mensagem = "Foto salva no servidor, mas não nas preferências locais.";
+                mensagemTemporaria = false;
             }
-            mostrarMensagemConfiguracao(mensagemPerfil, mensagem);
+            if (mensagemTemporaria) {
+                mostrarMensagemTemporaria(mensagemPerfil, mensagem);
+            } else {
+                mostrarMensagemConfiguracao(mensagemPerfil, mensagem);
+            }
         })
         .catch(function (erro) {
             console.error(erro);

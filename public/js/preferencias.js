@@ -50,6 +50,7 @@ function aplicarPreferencias() {
 
     const nomeNaBarra = document.querySelector("[data-nome-empresa]");
     const logoNaBarra = document.querySelector("[data-logo-empresa]");
+    const logoEvoluaNaBarra = document.querySelector(".logo-evolua");
     const fotoNaBarra = document.querySelector("[data-foto-perfil]");
 
     if (nomeNaBarra) {
@@ -59,6 +60,9 @@ function aplicarPreferencias() {
     if (logoNaBarra) {
         const logoEmpresa = sessionStorage.LOGO_EMPRESA || "";
         logoNaBarra.hidden = !logoEmpresa;
+        if (logoEvoluaNaBarra) {
+            logoEvoluaNaBarra.hidden = Boolean(logoEmpresa);
+        }
         if (logoEmpresa) {
             logoNaBarra.src = logoEmpresa;
         } else {

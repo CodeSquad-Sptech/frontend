@@ -261,6 +261,29 @@ body {
     outline-offset: 2px;
 }
 
+.controle-informacoes {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+}
+
+.botao-toggle-informacoes {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.botao-toggle-informacoes[aria-pressed="true"] {
+    border-color: var(--laranja);
+    box-shadow: 0 0 0 2px rgba(242, 153, 0, 0.18);
+}
+
+.corpo:not(.informacoes-visiveis) .indicador-info:not(.botao-toggle-informacoes) {
+    display: none;
+}
+
 .dica-indicador {
     position: absolute;
     z-index: 20;

@@ -273,6 +273,14 @@ function fotoPerfilPersonalizada(imagem) {
   });
 }
 
+async function registrarAcaoFoto(idUsuario, nivel, mensagem) {
+  try {
+    await logsModel.registrarAcao(idUsuario, nivel, mensagem);
+  } catch (erro) {
+    console.error("[ERRO] Falha ao registrar alteração de foto no MySQL:", erro);
+  }
+}
+
 async function salvarPerfil(req, res) {
   try {
     let fotoPerfil;
@@ -296,6 +304,9 @@ async function salvarPerfil(req, res) {
     }
 
     await usuarioModel.salvarPerfil(req.sessao.idUsuario, fotoPerfil);
+    if (req.file) {
+      await registrarAcaoFoto(req.sessao.idUsuario, "UPLOAD", "Foto de perfil");
+    }
 
     return res.json({
       fotoPerfil: imagemParaDataUrl(fotoPerfil),
@@ -310,6 +321,7 @@ async function salvarPerfil(req, res) {
 async function removerFotoPerfil(req, res) {
   try {
     await usuarioModel.salvarPerfil(req.sessao.idUsuario, null);
+    await registrarAcaoFoto(req.sessao.idUsuario, "DELETE", "Foto de perfil");
     return res.json({
       fotoPerfil: "img/usuarioSemFoto.png",
       fotoPerfilPersonalizada: false
@@ -353,6 +365,13 @@ async function salvarEmpresa(req, res) {
       nomeInstituicao,
       logoInstituicao
     );
+    if (req.file) {
+      await registrarAcaoFoto(
+        req.sessao.idUsuario,
+        "UPLOAD",
+        "Foto institucional"
+      );
+    }
 
     return res.json({
       nomeInstituicao: nomeInstituicao,
@@ -375,11 +394,19 @@ async function removerLogoEmpresa(req, res) {
     }
 
     const nomeInstituicao = configuracoes[0].nomeInstituicao;
+    const logoInstituicao = configuracoes[0].logoInstituicao;
     await usuarioModel.salvarEmpresa(
       req.sessao.idUsuario,
       nomeInstituicao,
       null
     );
+    if (logoInstituicao) {
+      await registrarAcaoFoto(
+        req.sessao.idUsuario,
+        "DELETE",
+        "Foto institucional"
+      );
+    }
 
     return res.json({
       nomeInstituicao: nomeInstituicao,
