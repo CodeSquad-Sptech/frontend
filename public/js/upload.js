@@ -74,7 +74,7 @@ async function carregarArquivos() {
         }
 
         temImportacoesPendentes = arquivos.some(function (arquivo) {
-            return arquivo.statusMysql !== "concluido" && arquivo.statusMysql !== "falha";
+            return arquivo.status !== "concluido" && arquivo.status !== "falha";
         });
         listaArquivos.innerHTML = arquivos.map(function (arquivo) {
             const tipoArquivo = arquivo.nomeArquivo.toLowerCase().endsWith(".csv") ? "CSV" : "XLS";
@@ -100,7 +100,7 @@ async function carregarArquivos() {
                         <span>Enviado por ${escaparHtml(arquivo.enviadoPor)}</span>
                     </div>
                     <div class="acoes-arquivo">
-                        <span class="status status-${statusMysql}">${rotulosStatus[statusMysql]}</span>
+                        <span class="status status-${status}">${rotulosStatus[status]}</span>
                         ${botaoExcluir}
                     </div>
                 </div>
