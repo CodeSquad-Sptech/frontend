@@ -44,6 +44,7 @@ function autenticar(email, senha) {
             u.senha,
             u.fkInstituicao,
             u.fkCargo,
+            CASE WHEN ca.nome = 'Administrador' THEN 1 ELSE 0 END AS administrador,
             i.nome AS nomeInstituicao,
             i.logo AS logoInstituicao,
             c.fotoPerfil,
@@ -82,9 +83,10 @@ function autenticar(email, senha) {
 
 function buscarInstituicaoPorCodigo(codigo) {
     const instrucaoSql = `
-        SELECT fkInstituicao idInstituicao
-        FROM codigos
-        WHERE codigo = ?;
+        SELECT i.idInstituicao
+        FROM codigos c
+        JOIN instituicao i ON i.fkCodigo = c.idCodigo
+        WHERE c.codigo = ?;
     `;
 
     return database.executar(instrucaoSql, [codigo]);
