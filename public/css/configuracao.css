@@ -83,25 +83,6 @@
     font: inherit;
 }
 
-.visualizacao-logo {
-    display: flex;
-    min-height: 84px;
-    align-items: center;
-    justify-content: center;
-    margin: 12px 0;
-    padding: 10px;
-    border: 1px dashed var(--borda);
-    border-radius: 10px;
-    color: var(--texto-claro);
-    font-size: 0.9rem;
-}
-
-.visualizacao-logo img {
-    max-width: 100%;
-    max-height: 64px;
-    object-fit: contain;
-}
-
 .subtitulo-administradores {
     margin: 30px 0 0;
     color: var(--azul-escuro);
@@ -139,6 +120,7 @@
 }
 
 .opcao-foto {
+    position: relative;
     width: 64px;
     height: 64px;
     padding: 0;
@@ -172,6 +154,13 @@
     font-size: 30px;
 }
 
+#formEmpresa .controles-logo-empresa .seletor-logo-empresa {
+    display: flex;
+    margin: 0;
+    color: var(--azul);
+    font-size: 30px;
+}
+
 .opcao-enviar-foto input {
     position: absolute;
     width: 1px;
@@ -183,6 +172,67 @@
 .opcao-enviar-foto:focus-within {
     outline: 2px solid var(--azul);
     outline-offset: 3px;
+}
+
+.controles-logo-empresa {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.foto-enviada {
+    position: relative;
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+}
+
+.foto-enviada[hidden] {
+    display: none;
+}
+
+.foto-enviada img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--branco);
+    object-fit: cover;
+}
+
+.logo-enviada img {
+    padding: 8px;
+    object-fit: contain;
+}
+
+.botao-remover-foto {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: flex;
+    width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: #FFFFFF;
+    background: #C0392B;
+    border: 2px solid var(--branco);
+    border-radius: 50%;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.botao-remover-foto:focus-visible {
+    outline: 2px solid var(--azul);
+    outline-offset: 2px;
+}
+
+.botao-remover-foto:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 /* BOTÕES (pílula, como na home) */

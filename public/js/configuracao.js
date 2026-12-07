@@ -7,7 +7,11 @@ const botaoSalvarEmpresa = formularioEmpresa.querySelector('button[type="submit"
 const campoNomeEmpresa = document.getElementById("nomeEmpresa");
 const campoLogoEmpresa = document.getElementById("logoEmpresa");
 const previsualizacaoLogoEmpresa = document.getElementById("previsualizacaoLogoEmpresa");
-const semLogoEmpresa = document.getElementById("semLogoEmpresa");
+const logoEmpresaEnviada = document.getElementById("logoEmpresaEnviada");
+const botaoRemoverLogoEmpresa = document.getElementById("removerLogoEmpresa");
+const fotoPerfilEnviada = document.getElementById("fotoPerfilEnviada");
+const previsualizacaoFotoPerfil = document.getElementById("previsualizacaoFotoPerfil");
+const botaoRemoverFotoPerfil = document.getElementById("removerFotoPerfil");
 const cartaoAdministradores = document.getElementById("cartaoAdministradores");
 const campoTamanhoFonte = document.getElementById("tamanhoFonte");
 const campoTema = document.getElementById("tema");
@@ -30,7 +34,11 @@ let fotoSelecionada = sessionStorage.FOTO_PERFIL || "img/usuarioSemFoto.png";
 let arquivoFotoSelecionado = null;
 let logoEmpresaSelecionada = null;
 let logoPreviewTemporaria = "";
+let fotoPreviewTemporaria = "";
+let fotoPerfilPersonalizada = false;
 let salvandoFoto = false;
+let removendoFotoPerfil = false;
+let removendoLogoEmpresa = false;
 
 function mostrarMensagemConfiguracao(elemento, mensagem) {
     elemento.textContent = mensagem;
@@ -43,18 +51,16 @@ function configurarAcessoConfiguracoes() {
 
 function mostrarFotoSelecionada(foto) {
     const botoesFoto = opcoesFoto.querySelectorAll("[data-foto]");
-    let fotoEncontrada = false;
 
     for (let indice = 0; indice < botoesFoto.length; indice++) {
         const selecionada = botoesFoto[indice].dataset.foto == foto;
         botoesFoto[indice].setAttribute("aria-pressed", selecionada);
-
-        if (selecionada) {
-            fotoEncontrada = true;
-        }
     }
 
-    opcaoEnviarFoto.classList.toggle("selecionada", foto && !fotoEncontrada);
+    const fotoEnviadaSelecionada = foto == "foto-enviada" ||
+        Boolean(arquivoFotoSelecionado) ||
+        (fotoPerfilPersonalizada && foto == sessionStorage.FOTO_PERFIL);
+    opcaoEnviarFoto.classList.toggle("selecionada", fotoEnviadaSelecionada);
 }
 
 function atualizarTemaSelecionado() {
@@ -76,6 +82,11 @@ function carregarCamposConfiguracao(configuracoes) {
     campoTema.value = sessionStorage.TEMA;
     campoTamanhoFonte.value = sessionStorage.TAMANHO_FONTE;
     fotoSelecionada = sessionStorage.FOTO_PERFIL;
+    fotoPerfilPersonalizada = Boolean(configuracoes.fotoPerfilPersonalizada);
+    mostrarPrevisualizacaoFotoPerfil(
+        sessionStorage.FOTO_PERFIL,
+        fotoPerfilPersonalizada
+    );
     mostrarFotoSelecionada(fotoSelecionada);
     aplicarPreferencias();
 }
@@ -86,13 +97,29 @@ function mostrarPrevisualizacaoLogo(url) {
         logoPreviewTemporaria = "";
     }
 
-    previsualizacaoLogoEmpresa.hidden = !url;
-    semLogoEmpresa.hidden = Boolean(url);
+    logoEmpresaEnviada.hidden = !url;
 
     if (url) {
         previsualizacaoLogoEmpresa.src = url;
     } else {
         previsualizacaoLogoEmpresa.removeAttribute("src");
+    }
+}
+
+function mostrarPrevisualizacaoFotoPerfil(url, mostrar) {
+    fotoPerfilEnviada.hidden = !mostrar;
+
+    if (mostrar && url) {
+        previsualizacaoFotoPerfil.src = url;
+    } else {
+        previsualizacaoFotoPerfil.removeAttribute("src");
+    }
+}
+
+function liberarFotoPreviewTemporaria() {
+    if (fotoPreviewTemporaria) {
+        URL.revokeObjectURL(fotoPreviewTemporaria);
+        fotoPreviewTemporaria = "";
     }
 }
 
@@ -126,7 +153,9 @@ function carregarConfiguracoes() {
             console.error(erro);
             carregarCamposConfiguracao({
                 nomeInstituicao: sessionStorage.NOME_EMPRESA,
+                logoInstituicao: sessionStorage.LOGO_EMPRESA,
                 fotoPerfil: sessionStorage.FOTO_PERFIL,
+                fotoPerfilPersonalizada: fotoPerfilPersonalizada,
                 tema: sessionStorage.TEMA,
                 tamanhoFonte: sessionStorage.TAMANHO_FONTE
             });
@@ -139,7 +168,12 @@ function clicarNasOpcoesDeFoto(evento) {
     if (botaoFoto) {
         fotoSelecionada = botaoFoto.dataset.foto;
         arquivoFotoSelecionado = null;
+        liberarFotoPreviewTemporaria();
         campoFoto.value = "";
+        mostrarPrevisualizacaoFotoPerfil(
+            sessionStorage.FOTO_PERFIL,
+            fotoPerfilPersonalizada
+        );
         mostrarFotoSelecionada(fotoSelecionada);
         mostrarMensagemConfiguracao(mensagemPerfil, "");
     }
@@ -169,13 +203,21 @@ function escolherFoto() {
 
     arquivoFotoSelecionado = arquivo;
     fotoSelecionada = null;
+    liberarFotoPreviewTemporaria();
+    fotoPreviewTemporaria = URL.createObjectURL(arquivo);
+    mostrarPrevisualizacaoFotoPerfil(fotoPreviewTemporaria, true);
     mostrarFotoSelecionada("foto-enviada");
 }
 
 function restaurarFotoSalvaSeNecessario() {
     if (arquivoFotoSelecionado) {
         arquivoFotoSelecionado = null;
+        liberarFotoPreviewTemporaria();
         fotoSelecionada = sessionStorage.FOTO_PERFIL || "img/usuarioSemFoto.png";
+        mostrarPrevisualizacaoFotoPerfil(
+            fotoSelecionada,
+            fotoPerfilPersonalizada
+        );
         mostrarFotoSelecionada(fotoSelecionada);
     }
 }
@@ -214,6 +256,9 @@ function escolherLogoEmpresa() {
 
 function salvarEmpresa(evento) {
     evento.preventDefault();
+    if (removendoLogoEmpresa) {
+        return;
+    }
     mostrarMensagemConfiguracao(mensagemEmpresa, "");
 
     const nome = campoNomeEmpresa.value.trim();
@@ -229,6 +274,7 @@ function salvarEmpresa(evento) {
     }
 
     botaoSalvarEmpresa.disabled = true;
+    botaoRemoverLogoEmpresa.disabled = true;
     fetch("/usuarios/configuracoes/empresa", {
         method: "PUT",
         body: dados
@@ -260,16 +306,64 @@ function salvarEmpresa(evento) {
         })
         .finally(function () {
             botaoSalvarEmpresa.disabled = false;
+            botaoRemoverLogoEmpresa.disabled = false;
+        });
+}
+
+function removerLogoEmpresa() {
+    mostrarMensagemConfiguracao(mensagemEmpresa, "");
+
+    if (logoEmpresaSelecionada) {
+        logoEmpresaSelecionada = null;
+        campoLogoEmpresa.value = "";
+        mostrarPrevisualizacaoLogo(sessionStorage.LOGO_EMPRESA || "");
+        mostrarMensagemConfiguracao(mensagemEmpresa, "Seleção da nova logo removida.");
+        return;
+    }
+
+    if (!sessionStorage.LOGO_EMPRESA || removendoLogoEmpresa) {
+        return;
+    }
+
+    removendoLogoEmpresa = true;
+    botaoRemoverLogoEmpresa.disabled = true;
+    botaoSalvarEmpresa.disabled = true;
+    fetch("/usuarios/configuracoes/empresa/logo", { method: "DELETE" })
+        .then(function (resposta) {
+            if (!resposta.ok) {
+                return resposta.text().then(function (mensagem) {
+                    throw new Error(mensagem || "Não foi possível remover a logo da empresa.");
+                });
+            }
+            return resposta.json();
+        })
+        .then(function (resultado) {
+            sessionStorage.NOME_EMPRESA = resultado.nomeInstituicao || "EVOLUA";
+            sessionStorage.LOGO_EMPRESA = "";
+            campoNomeEmpresa.value = sessionStorage.NOME_EMPRESA;
+            mostrarPrevisualizacaoLogo("");
+            aplicarPreferencias();
+            mostrarMensagemConfiguracao(mensagemEmpresa, "Logo da empresa removida.");
+        })
+        .catch(function (erro) {
+            console.error(erro);
+            mostrarMensagemConfiguracao(mensagemEmpresa, erro.message);
+        })
+        .finally(function () {
+            removendoLogoEmpresa = false;
+            botaoRemoverLogoEmpresa.disabled = false;
+            botaoSalvarEmpresa.disabled = false;
         });
 }
 
 function enviarPerfilSelecionado(foto, arquivoSelecionado) {
-    if (salvandoFoto) {
+    if (salvandoFoto || removendoFotoPerfil) {
         return;
     }
 
     salvandoFoto = true;
     botaoSalvarPerfil.disabled = true;
+    botaoRemoverFotoPerfil.disabled = true;
     const dados = new FormData();
     if (arquivoSelecionado) {
         dados.append("foto", arquivoSelecionado);
@@ -293,7 +387,13 @@ function enviarPerfilSelecionado(foto, arquivoSelecionado) {
             sessionStorage.FOTO_PERFIL = resultado.fotoPerfil;
             fotoSelecionada = resultado.fotoPerfil;
             arquivoFotoSelecionado = null;
+            liberarFotoPreviewTemporaria();
+            fotoPerfilPersonalizada = Boolean(resultado.fotoPerfilPersonalizada);
             campoFoto.value = "";
+            mostrarPrevisualizacaoFotoPerfil(
+                resultado.fotoPerfil,
+                fotoPerfilPersonalizada
+            );
             mostrarFotoSelecionada(fotoSelecionada);
             aplicarPreferencias();
 
@@ -312,6 +412,61 @@ function enviarPerfilSelecionado(foto, arquivoSelecionado) {
         })
         .finally(function () {
             salvandoFoto = false;
+            botaoSalvarPerfil.disabled = false;
+            botaoRemoverFotoPerfil.disabled = false;
+        });
+}
+
+function removerFotoPerfil() {
+    mostrarMensagemConfiguracao(mensagemPerfil, "");
+
+    if (arquivoFotoSelecionado) {
+        restaurarFotoSalvaSeNecessario();
+        mostrarMensagemConfiguracao(mensagemPerfil, "Seleção da nova foto removida.");
+        return;
+    }
+
+    if (!fotoPerfilPersonalizada || removendoFotoPerfil || salvandoFoto) {
+        return;
+    }
+
+    removendoFotoPerfil = true;
+    botaoRemoverFotoPerfil.disabled = true;
+    botaoSalvarPerfil.disabled = true;
+    fetch("/usuarios/configuracoes/perfil", { method: "DELETE" })
+        .then(function (resposta) {
+            if (!resposta.ok) {
+                return resposta.text().then(function (mensagem) {
+                    throw new Error(mensagem || "Não foi possível remover a foto de perfil.");
+                });
+            }
+            return resposta.json();
+        })
+        .then(function (resultado) {
+            sessionStorage.FOTO_PERFIL = resultado.fotoPerfil;
+            fotoSelecionada = resultado.fotoPerfil;
+            fotoPerfilPersonalizada = false;
+            campoFoto.value = "";
+            mostrarPrevisualizacaoFotoPerfil("", false);
+            mostrarFotoSelecionada(fotoSelecionada);
+            aplicarPreferencias();
+
+            let mensagem = "Foto de perfil removida.";
+            try {
+                gravarConfiguracaoSalva({ fotoPerfil: resultado.fotoPerfil });
+            } catch (erro) {
+                console.error("Não foi possível atualizar as preferências locais:", erro);
+                mensagem = "Foto removida no servidor, mas não nas preferências locais.";
+            }
+            mostrarMensagemConfiguracao(mensagemPerfil, mensagem);
+        })
+        .catch(function (erro) {
+            console.error(erro);
+            mostrarMensagemConfiguracao(mensagemPerfil, erro.message);
+        })
+        .finally(function () {
+            removendoFotoPerfil = false;
+            botaoRemoverFotoPerfil.disabled = false;
             botaoSalvarPerfil.disabled = false;
         });
 }
@@ -456,6 +611,8 @@ campoLogoEmpresa.addEventListener("change", escolherLogoEmpresa);
 campoTema.addEventListener("change", atualizarTemaSelecionado);
 formularioPerfil.addEventListener("submit", salvarFotoPerfil);
 formularioEmpresa.addEventListener("submit", salvarEmpresa);
+botaoRemoverFotoPerfil.addEventListener("click", removerFotoPerfil);
+botaoRemoverLogoEmpresa.addEventListener("click", removerLogoEmpresa);
 formularioAparencia.addEventListener("submit", salvarAparencia);
 listaAdministradores.addEventListener("click", clicarNaListaDeAdministradores);
 formularioAdministrador.addEventListener("submit", adicionarAdministrador);

@@ -67,9 +67,10 @@
                 <button class="opcao-foto" type="button" data-foto="img/pessoa3.png" aria-label="Usar pessoa 3" aria-pressed="false">
                     <img src="img/pessoa3.png" alt="">
                 </button>
-                <button class="opcao-foto" type="button" data-foto="img/usuarioSemFoto.png" aria-label="Usar foto padrão" aria-pressed="false">
-                    <img src="img/usuarioSemFoto.png" alt="">
-                </button>
+                <div class="foto-enviada" id="fotoPerfilEnviada" hidden>
+                    <img id="previsualizacaoFotoPerfil" alt="Sua foto de perfil enviada">
+                    <button class="botao-remover-foto" id="removerFotoPerfil" type="button" aria-label="Remover foto de perfil">−</button>
+                </div>
                 <label class="opcao-foto opcao-enviar-foto" id="opcaoEnviarFoto" for="fotoPerfil" aria-label="Enviar uma foto">
                     <span>+</span>
                     <input id="fotoPerfil" type="file" accept="image/png,image/jpeg,image/webp">
@@ -110,11 +111,16 @@
                 <input id="nomeEmpresa" type="text" maxlength="45" required>
                 <label for="logoEmpresa">Logo da empresa</label>
                 <small class="ajuda-foto">Envie uma imagem JPG, PNG ou WebP. Limite: 2 MB.</small>
-                <div class="visualizacao-logo">
-                    <img id="previsualizacaoLogoEmpresa" alt="Prévia da logo da empresa" hidden>
-                    <span id="semLogoEmpresa">Nenhuma logo empresarial selecionada.</span>
+                <div class="controles-logo-empresa">
+                    <label class="opcao-foto opcao-enviar-foto seletor-logo-empresa" for="logoEmpresa" aria-label="Enviar ou trocar a logo da empresa">
+                        <span>+</span>
+                        <input id="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp">
+                    </label>
+                    <div class="foto-enviada logo-enviada" id="logoEmpresaEnviada" hidden>
+                        <img id="previsualizacaoLogoEmpresa" alt="Logo da empresa enviada">
+                        <button class="botao-remover-foto" id="removerLogoEmpresa" type="button" aria-label="Remover logo da empresa">−</button>
+                    </div>
                 </div>
-                <input id="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp">
                 <button class="botao-salvar" type="submit">Salvar dados da empresa</button>
                 <p class="mensagem-configuracao" id="mensagemEmpresa" aria-live="polite" hidden></p>
             </form>

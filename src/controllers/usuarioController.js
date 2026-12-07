@@ -6,6 +6,12 @@ const fs = require("fs");
 const { DeleteObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
 const s3 = require("../config/s3");
 const sessoes = require("../config/sessoes");
+const FOTOS_PREDEFINIDAS = [
+  "img/pessoa1.png",
+  "img/pessoa2.png",
+  "img/pessoa3.png",
+  "img/usuarioSemFoto.png"
+];
 
 function removerLogoAnterior(logo) {
   const correspondencia = /^\/uploads\/empresa\/([a-f0-9-]+\.(jpg|png|webp))$/i.exec(logo || "");
@@ -202,6 +208,7 @@ function obterConfiguracoes(req, res) {
         nomeInstituicao: resultado[0].nomeInstituicao,
         logoInstituicao: imagemParaDataUrl(resultado[0].logoInstituicao),
         fotoPerfil: imagemParaDataUrl(resultado[0].fotoPerfil) || "img/usuarioSemFoto.png",
+        fotoPerfilPersonalizada: fotoPerfilPersonalizada(resultado[0].fotoPerfil),
         modoEscuro: resultado[0].modoEscuro == 1,
         tema: resultado[0].modoEscuro == 1 ? "escuro" : "claro",
         tamanhoFonte: converterTamanhoFonte(resultado[0].tamanhoFonte || 16)
@@ -254,14 +261,19 @@ function imagemParaDataUrl(imagem) {
 
   return `data:${tipo};base64,${imagem.toString("base64")}`;
 }
-async function salvarPerfil(req, res) {
-  const fotosDisponiveis = [
-    "img/pessoa1.png",
-    "img/pessoa2.png",
-    "img/pessoa3.png",
-    "img/usuarioSemFoto.png"
-  ];
 
+function fotoPerfilPersonalizada(imagem) {
+  if (!Buffer.isBuffer(imagem)) {
+    return false;
+  }
+
+  return FOTOS_PREDEFINIDAS.every(function (foto) {
+    const caminho = path.join(__dirname, "../../public", foto);
+    return !imagem.equals(fs.readFileSync(caminho));
+  });
+}
+
+async function salvarPerfil(req, res) {
   try {
     let fotoPerfil;
 
@@ -274,7 +286,7 @@ async function salvarPerfil(req, res) {
     } else {
       const caminhoFoto = req.body.fotoPerfil;
 
-      if (!fotosDisponiveis.includes(caminhoFoto)) {
+      if (!FOTOS_PREDEFINIDAS.includes(caminhoFoto)) {
         return res.status(400).send("Confira a foto de perfil selecionada.");
       }
 
@@ -286,11 +298,25 @@ async function salvarPerfil(req, res) {
     await usuarioModel.salvarPerfil(req.sessao.idUsuario, fotoPerfil);
 
     return res.json({
-      fotoPerfil: imagemParaDataUrl(fotoPerfil)
+      fotoPerfil: imagemParaDataUrl(fotoPerfil),
+      fotoPerfilPersonalizada: fotoPerfilPersonalizada(fotoPerfil)
     });
   } catch (erro) {
     console.error(erro);
     return res.status(500).send("Não foi possível salvar a foto de perfil.");
+  }
+}
+
+async function removerFotoPerfil(req, res) {
+  try {
+    await usuarioModel.salvarPerfil(req.sessao.idUsuario, null);
+    return res.json({
+      fotoPerfil: "img/usuarioSemFoto.png",
+      fotoPerfilPersonalizada: false
+    });
+  } catch (erro) {
+    console.error(erro);
+    return res.status(500).send("Não foi possível remover a foto de perfil.");
   }
 }
 
@@ -335,6 +361,33 @@ async function salvarEmpresa(req, res) {
   } catch (erro) {
     console.error(erro);
     return res.status(500).send("Não foi possível salvar os dados da empresa.");
+  }
+}
+
+async function removerLogoEmpresa(req, res) {
+  try {
+    const configuracoes = await usuarioModel.obterConfiguracoes(
+      req.sessao.idUsuario
+    );
+
+    if (configuracoes.length == 0) {
+      return res.status(404).send("Usuário não encontrado.");
+    }
+
+    const nomeInstituicao = configuracoes[0].nomeInstituicao;
+    await usuarioModel.salvarEmpresa(
+      req.sessao.idUsuario,
+      nomeInstituicao,
+      null
+    );
+
+    return res.json({
+      nomeInstituicao: nomeInstituicao,
+      logoInstituicao: ""
+    });
+  } catch (erro) {
+    console.error(erro);
+    return res.status(500).send("Não foi possível remover a logo da empresa.");
   }
 }
 
@@ -404,7 +457,9 @@ module.exports = {
   autenticar,
   obterConfiguracoes,
   salvarPerfil,
+  removerFotoPerfil,
   salvarEmpresa,
+  removerLogoEmpresa,
   salvarPreferencias,
   sair,
   cadastrar

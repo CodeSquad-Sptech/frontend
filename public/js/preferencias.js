@@ -81,4 +81,38 @@ function aplicarPreferencias() {
     }
 }
 
+let sincronizandoInstituicao = false;
+
+function sincronizarInstituicao() {
+    if (sincronizandoInstituicao) {
+        return;
+    }
+
+    sincronizandoInstituicao = true;
+    fetch("/usuarios/configuracoes")
+        .then(function (resposta) {
+            if (!resposta.ok) {
+                throw new Error("Não foi possível atualizar os dados da instituição.");
+            }
+            return resposta.json();
+        })
+        .then(function (configuracoes) {
+            sessionStorage.NOME_EMPRESA = configuracoes.nomeInstituicao || "EVOLUA";
+            sessionStorage.LOGO_EMPRESA = configuracoes.logoInstituicao || "";
+            aplicarPreferencias();
+        })
+        .catch(function (erro) {
+            console.error(erro);
+        })
+        .finally(function () {
+            sincronizandoInstituicao = false;
+        });
+}
+
 aplicarPreferencias();
+sincronizarInstituicao();
+document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState == "visible") {
+        sincronizarInstituicao();
+    }
+});

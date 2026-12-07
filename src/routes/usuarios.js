@@ -60,12 +60,23 @@ router.put(
     receberImagem.single("foto"),
     usuarioController.salvarPerfil
 );
+router.delete(
+    "/configuracoes/perfil",
+    exigirSessao,
+    usuarioController.removerFotoPerfil
+);
 router.put(
     "/configuracoes/empresa",
     exigirSessao,
     exigirAdministrador,
     receberImagem.single("logo"),
     usuarioController.salvarEmpresa
+);
+router.delete(
+    "/configuracoes/empresa/logo",
+    exigirSessao,
+    exigirAdministrador,
+    usuarioController.removerLogoEmpresa
 );
 router.put(
     "/configuracoes/aparencia",

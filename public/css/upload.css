@@ -147,6 +147,7 @@ h3 {
   padding: 11px 22px;
   background: var(--laranja);
   color: var(--azul-escuro);
+  border: 0;
   border-radius: 100px;
   font-size: 0.9rem;
   font-weight: 700;
