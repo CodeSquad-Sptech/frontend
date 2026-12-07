@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Evolua - Login</title>
     <link rel="stylesheet" href="./css/style.css" />
+    <script src="js/api.js"></script>
   </head>
+  
   <body>
     <main class="pagina">
     <section class="painel-apresentacao">
@@ -46,12 +48,12 @@
                         SENHA<span class="erro_campo" id="erro_senha"></span>
                     </label>
                     <div class="campo-input">
-                        <span class="icone">🔒</span>
+                        <img class="icone icone-cadeado" src="./img/cadeado.jpg" alt="">
                         <input type="password" id="senha" placeholder="********">
                         <button class="mostrar-senha" type="button"
                             data-campo-senha="senha"
                             aria-label="Mostrar senha"
-                            aria-pressed="false">◉</button>
+                            aria-pressed="false">Mostrar</button>
                     </div>
                 </div>
 
@@ -74,6 +76,7 @@
     campo.type = mostrar ? "text" : "password";
     botao.setAttribute("aria-pressed", String(mostrar));
     botao.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+    botao.textContent = mostrar ? "Ocultar" : "Mostrar";
   }
 
   camposSenha.forEach(function (botao) {
@@ -116,21 +119,29 @@
           if (!resposta.ok) {
             return resposta.text().then(function (texto) {
               erro_senha.textContent = texto || "Não foi possível realizar o login.";
+              return false;
             });
           }
 
           return resposta.json().then(function (json) {
-              sessionStorage.EMAIL_USUARIO = json.email;
-              sessionStorage.NOME_USUARIO = json.nome;
-              sessionStorage.ID_USUARIO = json.id;
-              sessionStorage.ADMINISTRADOR = json.administrador;
-              sessionStorage.NOME_EMPRESA = json.nomeInstituicao;
-              sessionStorage.FOTO_PERFIL = json.fotoPerfil;
-              sessionStorage.TEMA = json.tema;
-              sessionStorage.MODO_ESCURO = json.modoEscuro;
-              sessionStorage.TAMANHO_FONTE = json.tamanhoFonte;
-          })
-        }).then(function () {
+            sessionStorage.setItem("evolua_token", json.token);
+            sessionStorage.EMAIL_USUARIO = json.email;
+            sessionStorage.NOME_USUARIO = json.nome;
+            sessionStorage.ID_USUARIO = json.id;
+            sessionStorage.ADMINISTRADOR = json.administrador;
+            sessionStorage.NOME_EMPRESA = json.nomeInstituicao;
+            sessionStorage.LOGO_EMPRESA = json.logoInstituicao || "";
+            sessionStorage.FOTO_PERFIL = json.fotoPerfil;
+            sessionStorage.TEMA = json.tema;
+            sessionStorage.MODO_ESCURO = json.modoEscuro;
+            sessionStorage.TAMANHO_FONTE = json.tamanhoFonte;
+            return true;
+          });
+        }).then(function (loginRealizado) {
+          if (loginRealizado !== true) {
+            return;
+          }
+
           fetch("/logs/log", {
             method: "POST",
             headers: {

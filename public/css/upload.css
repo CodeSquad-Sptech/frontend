@@ -111,6 +111,11 @@ h3 {
   border-color: var(--azul);
 }
 
+.area-upload.arrastando {
+  border: 2px solid var(--azul);
+  background: rgba(46, 91, 215, 0.05);
+}
+
 .icone-upload {
   width: 48px;
   height: 48px;
@@ -142,6 +147,7 @@ h3 {
   padding: 11px 22px;
   background: var(--laranja);
   color: var(--azul-escuro);
+  border: 0;
   border-radius: 100px;
   font-size: 0.9rem;
   font-weight: 700;
@@ -155,6 +161,29 @@ h3 {
 .formatos {
   color: var(--texto-claro);
   font-size: 0.78rem;
+}
+
+#mensagemUpload {
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+#mensagemUpload:empty {
+  display: none;
+}
+
+#mensagemUpload[data-erro="true"] {
+  background: #FEE4E2;
+  color: #B42318;
+}
+
+#mensagemUpload[data-erro="false"] {
+  background: rgba(31, 169, 139, 0.12);
+  color: #0E7C66;
 }
 
 .arquivos {
@@ -211,11 +240,69 @@ h3 {
 
 .status {
   padding: 6px 12px;
-  background: rgba(31, 169, 139, 0.1);
-  color: var(--verde);
   border-radius: 100px;
   font-size: 0.75rem;
   font-weight: 700;
+}
+
+.status-aguardando {
+  background: rgba(245, 158, 11, 0.12);
+  color: #8A4B08;
+}
+
+.status-processando {
+  background: rgba(46, 91, 215, 0.1);
+  color: var(--azul);
+}
+
+.status-concluido {
+  background: rgba(31, 169, 139, 0.1);
+  color: var(--verde);
+}
+
+.status-falha {
+  background: #FEE4E2;
+  color: #B42318;
+}
+
+.acoes-arquivo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.botao-excluir-arquivo {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.botao-excluir-arquivo:hover {
+  background: rgba(180, 35, 24, 0.1);
+}
+
+.botao-excluir-arquivo:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.botao-excluir-arquivo:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.botao-excluir-arquivo img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 
 .acesso-negado {
@@ -284,5 +371,9 @@ body[data-administrador="false"] .aviso-exclusivo-admin {
 
   .status {
     font-size: 0.7rem;
+  }
+
+  .acoes-arquivo {
+    gap: 4px;
   }
 }

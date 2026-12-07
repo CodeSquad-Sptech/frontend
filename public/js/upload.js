@@ -6,6 +6,11 @@ const listaArquivos = document.getElementById("listaArquivos");
 const usuarioAdministrador =
     sessionStorage.ADMINISTRADOR == "1" ||
     sessionStorage.ADMINISTRADOR == "true";
+const INTERVALO_ATUALIZACAO_STATUS = 10000;
+let timerAtualizacaoStatus = null;
+let temImportacoesPendentes = false;
+let carregandoArquivos = false;
+let recarregarArquivosDepois = false;
 
 function mostrarMensagem(mensagem, erro = false) {
     mensagemUpload.textContent = mensagem;
@@ -39,9 +44,21 @@ function escaparHtml(valor) {
 }
 
 async function carregarArquivos() {
+    if (carregandoArquivos) {
+        recarregarArquivosDepois = true;
+        return;
+    }
+
+    carregandoArquivos = true;
+    if (timerAtualizacaoStatus) {
+        clearTimeout(timerAtualizacaoStatus);
+        timerAtualizacaoStatus = null;
+    }
+
     try {
         const resposta = await fetch("/importacoes");
         if (sessaoExpirada(resposta)) {
+            temImportacoesPendentes = false;
             return;
         }
 
@@ -51,36 +68,140 @@ async function carregarArquivos() {
 
         const arquivos = await resposta.json();
         if (arquivos.length === 0) {
+            temImportacoesPendentes = false;
             listaArquivos.innerHTML = "<p>Nenhum arquivo enviado.</p>";
             return;
         }
 
+        temImportacoesPendentes = arquivos.some(function (arquivo) {
+            return arquivo.status !== "concluido" && arquivo.status !== "falha";
+        });
         listaArquivos.innerHTML = arquivos.map(function (arquivo) {
+            const tipoArquivo = arquivo.nomeArquivo.toLowerCase().endsWith(".csv") ? "CSV" : "XLS";
+            const idImportacao = Number(arquivo.idImportacao);
+            const status = ["enviado", "erro", "processando"].includes(arquivo.status)
+                ? arquivo.status
+                : "processando";
+
+            const rotulosStatus = {
+                enviado: "Enviado",
+                erro: "Erro",
+                processando: "Processando"
+            };
+            const botaoExcluir = usuarioAdministrador && Number.isSafeInteger(idImportacao) && idImportacao > 0
+                ? `<button class="botao-excluir-arquivo" type="button" data-id-importacao="${idImportacao}" aria-label="Apagar arquivo do bucket" title="Apagar arquivo do bucket"><img src="img/lixeira.png" alt="" /></button>`
+                : "";
             return `
                 <div class="arquivo">
-                    <div class="icone-arquivo">XLS</div>
+                    <div class="icone-arquivo">${tipoArquivo}</div>
                     <div class="informacoes">
                         <strong>${escaparHtml(arquivo.nomeArquivo)}</strong>
                         <span>${escaparHtml(formatarData(arquivo.dataImportacao))}</span>
                         <span>Enviado por ${escaparHtml(arquivo.enviadoPor)}</span>
                     </div>
-                    <span class="status">Enviado</span>
+                    <div class="acoes-arquivo">
+                        <span class="status status-${status}">${rotulosStatus[status]}</span>
+                        ${botaoExcluir}
+                    </div>
                 </div>
             `;
         }).join("");
     } catch (erro) {
         listaArquivos.innerHTML = "<p>Não foi possível carregar os arquivos.</p>";
+        temImportacoesPendentes = true;
         console.error(erro);
+    } finally {
+        carregandoArquivos = false;
+        if (recarregarArquivosDepois) {
+            recarregarArquivosDepois = false;
+            carregarArquivos();
+            return;
+        }
+        agendarAtualizacaoStatus();
     }
 }
+
+function agendarAtualizacaoStatus() {
+    if (timerAtualizacaoStatus) {
+        clearTimeout(timerAtualizacaoStatus);
+        timerAtualizacaoStatus = null;
+    }
+
+    if (!temImportacoesPendentes || document.hidden) {
+        return;
+    }
+
+    timerAtualizacaoStatus = window.setTimeout(function () {
+        timerAtualizacaoStatus = null;
+        carregarArquivos();
+    }, INTERVALO_ATUALIZACAO_STATUS);
+}
+
+document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && temImportacoesPendentes) {
+        carregarArquivos();
+    }
+});
+
+listaArquivos.addEventListener("click", async function (evento) {
+    const botao = evento.target.closest(".botao-excluir-arquivo");
+    if (!botao || !usuarioAdministrador) {
+        return;
+    }
+
+    const arquivo = botao.closest(".arquivo");
+    const nomeArquivo = arquivo.querySelector(".informacoes strong").textContent;
+    if (!window.confirm(`Apagar "${nomeArquivo}" do bucket e remover seus dados da dashboard? As anotações serão preservadas sem vínculo ao curso.`)) {
+        return;
+    }
+
+    botao.disabled = true;
+    try {
+        const resposta = await fetch("/importacoes/" + encodeURIComponent(botao.dataset.idImportacao), {
+            method: "DELETE"
+        });
+
+        if (sessaoExpirada(resposta)) {
+            return;
+        }
+
+        const texto = await resposta.text();
+        let resultado = null;
+        try {
+            resultado = JSON.parse(texto);
+        } catch (erro) {
+            resultado = null;
+        }
+
+        if (!resposta.ok) {
+            throw new Error(
+                resultado && resultado.mensagem
+                    ? resultado.mensagem
+                    : texto || "Não foi possível apagar o arquivo do bucket."
+            );
+        }
+
+        arquivo.remove();
+        if (!listaArquivos.querySelector(".arquivo")) {
+            listaArquivos.innerHTML = "<p>Nenhum arquivo enviado.</p>";
+        }
+        mostrarMensagem(resultado && resultado.mensagem
+            ? resultado.mensagem
+            : "Arquivo removido do bucket.");
+    } catch (erro) {
+        mostrarMensagem(erro.message || "Não foi possível apagar o arquivo do bucket.", true);
+        botao.disabled = false;
+    }
+});
 
 async function enviarArquivo(arquivo) {
     if (!arquivo) {
         return;
     }
 
-    if (!arquivo.name.toLowerCase().endsWith(".xlsx")) {
-        mostrarMensagem("Selecione um arquivo XLSX.", true);
+    const nomeArquivo = arquivo.name.toLowerCase();
+    if (!nomeArquivo.endsWith(".xlsx") && !nomeArquivo.endsWith(".csv")) {
+        mostrarMensagem("Formato não aceito. Envie um arquivo .xlsx ou .csv.", true);
         return;
     }
 
@@ -117,7 +238,7 @@ async function enviarArquivo(arquivo) {
             throw new Error(resultado && resultado.mensagem ? resultado.mensagem : texto);
         }
 
-        mostrarMensagem(resultado.mensagem || "Arquivo enviado.");
+        mostrarMensagem(resultado.mensagem || "Arquivo enviado; aguardando importação no MySQL.");
         await carregarArquivos();
     } catch (erro) {
         mostrarMensagem(erro.message || "Não foi possível enviar o arquivo.", true);
@@ -126,6 +247,14 @@ async function enviarArquivo(arquivo) {
         arquivoUpload.value = "";
     }
 }
+
+window.addEventListener("dragover", function (evento) {
+    evento.preventDefault();
+});
+
+window.addEventListener("drop", function (evento) {
+    evento.preventDefault();
+});
 
 if (usuarioAdministrador) {
     botaoEscolherArquivo.addEventListener("click", function () {
@@ -151,7 +280,18 @@ if (usuarioAdministrador) {
     });
 
     areaEnvioArquivo.addEventListener("drop", function (evento) {
-        enviarArquivo(evento.dataTransfer.files[0]);
+        const arquivos = evento.dataTransfer.files;
+        if (!arquivos || arquivos.length === 0) {
+            mostrarMensagem("Nenhum arquivo foi recebido. Tente arrastar de novo.", true);
+            return;
+        }
+
+        if (arquivos.length > 1) {
+            mostrarMensagem("Envie um arquivo por vez.", true);
+            return;
+        }
+
+        enviarArquivo(arquivos[0]);
     });
 }
 

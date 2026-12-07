@@ -31,6 +31,58 @@ function executar(instrucao, parametros = []) {
     });
 }
 
+function executarTransacao(operacao) {
+    return new Promise(function (resolve, reject) {
+        pool.getConnection(function (erro, conexao) {
+            if (erro) {
+                return reject(erro);
+            }
+
+            conexao.beginTransaction(function (erroTransacao) {
+                if (erroTransacao) {
+                    conexao.release();
+                    return reject(erroTransacao);
+                }
+
+                function executarNaTransacao(instrucao, parametros = []) {
+                    return new Promise(function (resolveConsulta, rejectConsulta) {
+                        conexao.query(instrucao, parametros, function (erroConsulta, resultados) {
+                            if (erroConsulta) {
+                                return rejectConsulta(erroConsulta);
+                            }
+                            resolveConsulta(resultados);
+                        });
+                    });
+                }
+
+                Promise.resolve()
+                    .then(function () {
+                        return operacao(executarNaTransacao);
+                    })
+                    .then(function (resultado) {
+                        conexao.commit(function (erroCommit) {
+                            if (erroCommit) {
+                                return conexao.rollback(function (erroRollback) {
+                                    conexao.release();
+                                    reject(erroRollback || erroCommit);
+                                });
+                            }
+                            conexao.release();
+                            resolve(resultado);
+                        });
+                    })
+                    .catch(function (erroOperacao) {
+                        conexao.rollback(function (erroRollback) {
+                            conexao.release();
+                            reject(erroRollback || erroOperacao);
+                        });
+                    });
+            });
+        });
+    });
+}
+
 module.exports = {
-    executar
+    executar,
+    executarTransacao
 };

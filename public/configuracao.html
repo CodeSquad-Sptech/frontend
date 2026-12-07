@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./css/evolua.css">
     <link rel="stylesheet" href="./css/configuracao.css">
     <link rel="stylesheet" href="./css/preferencias.css">
+    <script src="js/api.js"></script>
 </head>
 <body>
     <header class="head">
@@ -18,6 +19,7 @@
                 <img data-icone-menu src="img/menuPreto.png" alt="">
             </button>
             <img class="logo-evolua" src="img/logoEvolua.png" alt="">
+            <img class="logo-empresa" data-logo-empresa alt="Logo da empresa" hidden>
             <span class="logo-texto" data-nome-empresa>EVOLUA</span>
         </div>
         <div class="resto">
@@ -25,7 +27,7 @@
                 <img data-icone-notificacao src="img/sinoPreto.png" alt="Notificações">
             </div>
             <div class="pfp">
-                <img data-foto-perfil src="img/Captura de tela 2026-08-30 232910.png" alt="Foto de perfil">
+                <img data-foto-perfil src="img/usuarioSemFoto.png" alt="Foto de perfil">
             </div>
         </div>
     </header>
@@ -48,7 +50,7 @@
             <p>Personalize a aparência e as informações exibidas no seu navegador.</p>
         </header>
 
-        <form class="cartao-configuracao" id="formPerfilEmpresa">
+        <form class="cartao-configuracao" id="formPerfil">
             <div class="cartao-cabecalho">
                 <span class="icone-recurso">01</span>
                 <h2>Perfil</h2>
@@ -65,9 +67,10 @@
                 <button class="opcao-foto" type="button" data-foto="img/pessoa3.png" aria-label="Usar pessoa 3" aria-pressed="false">
                     <img src="img/pessoa3.png" alt="">
                 </button>
-                <button class="opcao-foto" type="button" data-foto="img/usuarioSemFoto.png" aria-label="Usar foto padrão" aria-pressed="false">
-                    <img src="img/usuarioSemFoto.png" alt="">
-                </button>
+                <div class="foto-enviada" id="fotoPerfilEnviada" hidden>
+                    <img id="previsualizacaoFotoPerfil" alt="Sua foto de perfil enviada">
+                    <button class="botao-remover-foto" id="removerFotoPerfil" type="button" aria-label="Remover foto de perfil">−</button>
+                </div>
                 <label class="opcao-foto opcao-enviar-foto" id="opcaoEnviarFoto" for="fotoPerfil" aria-label="Enviar uma foto">
                     <span>+</span>
                     <input id="fotoPerfil" type="file" accept="image/png,image/jpeg,image/webp">
@@ -116,11 +119,29 @@
         <section class="cartao-configuracao" id="cartaoAdm">
             <div class="cartao-cabecalho">
                 <span class="icone-recurso">03</span>
-                <h2>Administradores</h2>
+                <h2>Empresa e administradores</h2>
             </div>
-            <form id="formAdministrador">
+            <form id="formEmpresa">
                 <label for="nomeEmpresa">Nome da empresa</label>
-                <input id="nomeEmpresa" type="text" maxlength="45" placeholder="Ex.: EVOLUA (opcional)">
+                <input id="nomeEmpresa" type="text" maxlength="45" required>
+                <label for="logoEmpresa">Logo da empresa</label>
+                <small class="ajuda-foto">Envie uma imagem JPG, PNG ou WebP. Limite: 2 MB.</small>
+                <div class="controles-logo-empresa">
+                    <div class="foto-enviada logo-enviada" id="logoEmpresaEnviada" hidden>
+                        <img id="previsualizacaoLogoEmpresa" alt="Logo da empresa enviada">
+                        <button class="botao-remover-foto" id="removerLogoEmpresa" type="button" aria-label="Remover logo da empresa">−</button>
+                    </div>
+                    <label class="opcao-foto opcao-enviar-foto seletor-logo-empresa" for="logoEmpresa" aria-label="Enviar ou trocar a logo da empresa">
+                        <span>+</span>
+                        <input id="logoEmpresa" type="file" accept="image/png,image/jpeg,image/webp">
+                    </label>
+                </div>
+                <button class="botao-salvar" type="submit">Salvar dados da empresa</button>
+                <p class="mensagem-configuracao" id="mensagemEmpresa" aria-live="polite" hidden></p>
+            </form>
+
+            <h3 class="subtitulo-administradores">Administradores</h3>
+            <form id="formAdministrador">
                 <label for="nomeAdministrador">Nome</label>
                 <input id="nomeAdministrador" type="text" maxlength="100" required>
                 <label for="emailAdministrador">E-mail</label>

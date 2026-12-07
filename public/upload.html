@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
   <title>Evolua - Upload</title>
   <script src="js/permissaoUpload.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,6 +11,7 @@
   <link rel="stylesheet" href="css/evolua.css" />
   <link rel="stylesheet" href="css/upload.css" />
   <link rel="stylesheet" href="css/preferencias.css" />
+  <script src="js/api.js"></script>
 </head>
 <body>
 
@@ -22,6 +22,7 @@
         <img data-icone-menu src="img/menuPreto.png" alt="" />
       </button>
       <img class="logo-evolua" src="img/logoEvolua.png" alt="" />
+      <img class="logo-empresa" data-logo-empresa alt="Logo da empresa" hidden />
       <span class="logo-texto" data-nome-empresa>EVOLUA</span>
     </div>
 
@@ -53,9 +54,9 @@
       <div class="icone-upload">↑</div>
       <h3>Envie seus arquivos</h3>
       <p>Arraste seus arquivos para esta área ou clique no botão abaixo.</p>
-      <input id="arquivoUpload" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+      <input id="arquivoUpload" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
       <button class="botao-arquivo" id="botaoEscolherArquivo" type="button">Escolher arquivo</button>
-      <span class="formatos">XLSX — até 10 MB</span>
+      <span class="formatos">XLSX ou CSV — até 10 MB</span>
       <p id="mensagemUpload" aria-live="polite"></p>
     </section>
 

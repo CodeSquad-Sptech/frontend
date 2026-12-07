@@ -81,6 +81,12 @@ h4 {
     height: 34px;
 }
 
+.menu .logo-empresa {
+    width: 52px;
+    height: 34px;
+    object-fit: contain;
+}
+
 .resto img {
     width: 24px;
     height: 24px;

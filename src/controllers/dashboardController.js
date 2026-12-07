@@ -1,51 +1,53 @@
 var dashboardModel = require("../models/dashboardModel");
 
-
-function listarCursos(req, res) {
-    var idInstituicao = req.sessao.fkInstituicao;
-
-    dashboardModel.listarCursos(idInstituicao).then(function (resultado) {
-        res.status(200).json(resultado);
-    }).catch(function (erro) {
-        console.log(erro);
-        console.log("Houve um erro ao listar os cursos! Erro: ", erro.sqlMessage);
-        res.status(500).json(erro.sqlMessage);
-    });
+function registrarErro(etapa, erro) {
+    const tipo = erro && erro.name ? erro.name : "Erro desconhecido";
+    console.error("[ERRO] Dashboard " + etapa + ": " + tipo);
 }
 
-function buscarEvolucao(req, res) {
+async function listarCursos(req, res) {
+    var idInstituicao = req.sessao.fkInstituicao;
+    try {
+        var resultado = await dashboardModel.listarCursos(idInstituicao);
+        return res.status(200).json(resultado);
+    } catch (erro) {
+        registrarErro("consulta-cursos", erro);
+        return res.status(500).json("Não foi possível listar os cursos.");
+    }
+}
+
+async function buscarEvolucao(req, res) {
     var idInstituicao = req.sessao.fkInstituicao;
     var curso = req.query.curso;
-
-    dashboardModel.buscarEvolucao(idInstituicao, curso).then(function (resultado) {
+    try {
+        var resultado = await dashboardModel.buscarEvolucao(idInstituicao, curso);
         if (resultado.length > 0) {
-            res.status(200).json(resultado);
+            return res.status(200).json(resultado);
         } else {
-            res.status(204).send("Nenhum resultado encontrado!");
+            return res.status(204).send("Nenhum resultado encontrado!");
         }
-    }).catch(function (erro) {
-        console.log(erro);
-        console.log("Houve um erro ao buscar a evolução! Erro: ", erro.sqlMessage);
-        res.status(500).json(erro.sqlMessage);
-    });
+    } catch (erro) {
+        registrarErro("consulta-evolucao", erro);
+        return res.status(500).json("Não foi possível buscar a evolução.");
+    }
 }
 
-function buscarPerfil(req, res) {
+async function buscarPerfil(req, res) {
     var idInstituicao = req.sessao.fkInstituicao;
     var curso = req.query.curso;
+    try {
+        var resultado = await dashboardModel.buscarPerfil(idInstituicao, curso);
+        var temResultado = resultado.length > 0 && resultado[0].sexo_feminino !== null;
 
-    dashboardModel.buscarPerfil(idInstituicao, curso).then(function (resultado) {
-    
         if (resultado.length > 0 && resultado[0].sexo_feminino !== null) {
-            res.status(200).json(resultado[0]);
+            return res.status(200).json(resultado[0]);
         } else {
-            res.status(204).send("Nenhum resultado encontrado!");
+            return res.status(204).send("Nenhum resultado encontrado!");
         }
-    }).catch(function (erro) {
-        console.log(erro);
-        console.log("Houve um erro ao buscar o perfil! Erro: ", erro.sqlMessage);
-        res.status(500).json(erro.sqlMessage);
-    });
+    } catch (erro) {
+        registrarErro("consulta-perfil", erro);
+        return res.status(500).json("Não foi possível buscar o perfil.");
+    }
 }
 
 module.exports = {

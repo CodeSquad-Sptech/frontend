@@ -23,7 +23,6 @@ function restaurarPreferenciasSalvas() {
     try {
         const salvo = JSON.parse(localStorage.getItem(chaveConfiguracao()) || "{}");
 
-        if (salvo.nomeEmpresa) sessionStorage.NOME_EMPRESA = salvo.nomeEmpresa;
         if (salvo.fotoPerfil) sessionStorage.FOTO_PERFIL = salvo.fotoPerfil;
         if (salvo.tema) sessionStorage.TEMA = salvo.tema;
         if (salvo.tamanhoFonte) sessionStorage.TAMANHO_FONTE = salvo.tamanhoFonte;
@@ -50,10 +49,25 @@ function aplicarPreferencias() {
         sessionStorage.ADMINISTRADOR == "true";
 
     const nomeNaBarra = document.querySelector("[data-nome-empresa]");
+    const logoNaBarra = document.querySelector("[data-logo-empresa]");
+    const logoEvoluaNaBarra = document.querySelector(".logo-evolua");
     const fotoNaBarra = document.querySelector("[data-foto-perfil]");
 
     if (nomeNaBarra) {
         nomeNaBarra.textContent = nomeEmpresa;
+    }
+
+    if (logoNaBarra) {
+        const logoEmpresa = sessionStorage.LOGO_EMPRESA || "";
+        logoNaBarra.hidden = !logoEmpresa;
+        if (logoEvoluaNaBarra) {
+            logoEvoluaNaBarra.hidden = Boolean(logoEmpresa);
+        }
+        if (logoEmpresa) {
+            logoNaBarra.src = logoEmpresa;
+        } else {
+            logoNaBarra.removeAttribute("src");
+        }
     }
 
     if (fotoNaBarra) {
@@ -71,4 +85,39 @@ function aplicarPreferencias() {
     }
 }
 
+let sincronizandoInstituicao = false;
+
+function sincronizarInstituicao() {
+    if (sincronizandoInstituicao) {
+        return;
+    }
+
+    sincronizandoInstituicao = true;
+    fetch("/usuarios/configuracoes")
+        .then(function (resposta) {
+            if (!resposta.ok) {
+                throw new Error("Não foi possível atualizar os dados da instituição.");
+            }
+            return resposta.json();
+        })
+        .then(function (configuracoes) {
+            sessionStorage.NOME_EMPRESA = configuracoes.nomeInstituicao || "EVOLUA";
+            sessionStorage.LOGO_EMPRESA = configuracoes.logoInstituicao || "";
+            aplicarPreferencias();
+        })
+        .catch(function (erro) {
+            console.error(erro);
+        })
+        .finally(function () {
+            sincronizandoInstituicao = false;
+        });
+}
+
 aplicarPreferencias();
+sincronizarInstituicao();
+window.addEventListener("pageshow", sincronizarInstituicao);
+document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState == "visible") {
+        sincronizarInstituicao();
+    }
+});

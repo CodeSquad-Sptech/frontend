@@ -65,6 +65,12 @@ body {
     object-fit: contain;
 }
 
+.menu .logo-empresa {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
 .fundo-menu {
     position: fixed;
     inset: 58px 0 0;
@@ -253,6 +259,29 @@ body {
 .indicador-info:focus-visible {
     outline: 2px solid #2E5BD7;
     outline-offset: 2px;
+}
+
+.controle-informacoes {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+}
+
+.botao-toggle-informacoes {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.botao-toggle-informacoes[aria-pressed="true"] {
+    border-color: var(--laranja);
+    box-shadow: 0 0 0 2px rgba(242, 153, 0, 0.18);
+}
+
+.corpo:not(.informacoes-visiveis) .indicador-info:not(.botao-toggle-informacoes) {
+    display: none;
 }
 
 .dica-indicador {
