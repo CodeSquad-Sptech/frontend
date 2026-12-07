@@ -42,8 +42,8 @@ function autenticar(email, senha) {
             u.nome,
             u.email,
             u.senha,
-            u.administrador,
             u.fkInstituicao,
+            u.fkCargo,
             i.nome AS nomeInstituicao,
             i.logo AS logoInstituicao,
             c.fotoPerfil,
@@ -51,7 +51,8 @@ function autenticar(email, senha) {
             c.modoEscuro
         FROM usuario u
         JOIN instituicao i ON i.idInstituicao = u.fkInstituicao
-        LEFT JOIN configuracao c ON c.fkUsuario = u.idUsuario
+        LEFT JOIN configuracao c ON c.fkUsuario = u.idUsuario 
+        JOIN cargo ca ON ca.idCargo = u.fkCargo
         WHERE u.email = ?;
     `;
 
@@ -81,7 +82,7 @@ function autenticar(email, senha) {
 
 function buscarInstituicaoPorCodigo(codigo) {
     const instrucaoSql = `
-        SELECT fkInstituicao
+        SELECT fkInstituicao idInstituicao
         FROM codigos
         WHERE codigo = ?;
     `;
