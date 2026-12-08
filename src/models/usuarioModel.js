@@ -38,10 +38,8 @@ function autenticar(email, senha) {
 
 function buscarInstituicaoPorCodigo(codigo) {
     const instrucaoSql = `
-        SELECT i.idInstituicao
-        FROM codigos c
-        JOIN instituicao i ON i.fkCodigo = c.idCodigo
-        WHERE c.codigo = ?;
+        SELECT fkInstituicao AS idInstituicao
+        from codigos where codigo = ?;
     `;
 
     return database.executar(instrucaoSql, [codigo]);
