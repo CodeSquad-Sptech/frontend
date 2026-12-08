@@ -175,7 +175,15 @@ function removerDadosPorInstituicao(idImportacao, fkInstituicao, antesDeConfirma
 function listarPorInstituicao(fkInstituicao) {
     const instrucaoSql = `
         SELECT i.idImportacao, i.nomeArquivo, i.dataImportacao,
-        i.fkUsuario, u.nome AS enviadoPor
+        i.fkUsuario, u.nome AS enviadoPor,
+        CASE
+            WHEN EXISTS (
+                SELECT 1
+                FROM info_curso c
+                WHERE c.fkImportacao = i.idImportacao
+            ) THEN 'enviado'
+            ELSE 'processando'
+        END AS status
         FROM importacao i
         JOIN usuario u ON u.idUsuario = i.fkUsuario
         WHERE u.fkInstituicao = ?

@@ -8,10 +8,23 @@ const {
 const s3 = require("../config/s3");
 const importacaoModel = require("../models/importacaoModel");
 const logsModel = require("../models/logsModel");
+const usuarioModel = require("../models/usuarioModel");
 const statusLogger = require("../utils/statusLogger");
 
 const TAMANHO_MAXIMO = 10 * 1024 * 1024; // 10 MB
 const TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const PREFIXO_ARQUIVO_PENDENTE =
+    process.env.PREFIXO_ARQUIVO_PENDENTE || "PENDENTE -";
+
+function registrarFalhaUpload(mensagem) {
+    statusLogger.registrarNoTerminal("UPLOAD", "Falha: " + mensagem);
+}
+
+function descricaoErro(erro) {
+    const nome = erro && erro.name ? erro.name : "Erro desconhecido";
+    const mensagem = erro && erro.message ? erro.message : "";
+    return mensagem ? `${nome}: ${mensagem}` : nome;
+}
 
 const receber = multer({
     storage: multer.memoryStorage(),
@@ -39,6 +52,20 @@ function sanitizarNomeArquivo(nomeOriginal) {
         .slice(0, 255 - extensao.length);
 
     return (nomeBaseSanitizado || "arquivo") + extensao;
+}
+
+function sanitizarNomeInstituicao(nomeInstituicao) {
+    return String(nomeInstituicao)
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^A-Za-z0-9._-]/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 45) || "instituicao";
+}
+
+function chaveArquivoPendente(nomeInstituicao, nomeArquivo) {
+    return `${PREFIXO_ARQUIVO_PENDENTE} ${sanitizarNomeInstituicao(nomeInstituicao)} - ${nomeArquivo}`;
 }
 
 function chaveDaImportacao(nomeArquivo) {
@@ -146,28 +173,26 @@ async function enviar(req, res) {
         : "xlsx";
 
     if (!arquivo) {
+        registrarFalhaUpload("nenhum arquivo .xlsx ou .csv válido foi recebido.");
         return res.status(400).send("Envie um arquivo .xlsx ou .csv de até 10 MB.");
     }
 
     if (extensao === "xlsx" && arquivo.buffer.subarray(0, 2).toString() !== "PK") {
+        registrarFalhaUpload("o conteúdo recebido não é um XLSX válido.");
         return res.status(400).send("Envie um arquivo .xlsx ou .csv de até 10 MB.");
     }
 
     if (extensao === "csv") {
         const inicio = arquivo.buffer.subarray(0, 1024);
         if (inicio.includes(0x00)) {
+            registrarFalhaUpload("o CSV contém bytes nulos e não é um arquivo de texto.");
             return res.status(400).send("O CSV precisa ser um arquivo de texto.");
         }
     }
 
-    const bucketLimpo = process.env.S3_BUCKET_LIMPO;
-    if (!bucketLimpo) {
-        console.error("[ERRO] S3_BUCKET_LIMPO não está definido.");
-        return res.status(500).send("Bucket de saída não configurado (S3_BUCKET_LIMPO).");
-    }
     const bucket = process.env.S3_BUCKET_SUJO || process.env.S3_BUCKET;
     if (!bucket) {
-        console.error("[ERRO] S3_BUCKET_SUJO ou S3_BUCKET não está definido no .env.");
+        registrarFalhaUpload("S3_BUCKET_SUJO ou S3_BUCKET não está configurado.");
         return res.status(500).send("Armazenamento não configurado.");
     }
 
@@ -178,32 +203,39 @@ async function enviar(req, res) {
         );
 
         if (existente.length > 0) {
+            registrarFalhaUpload(`já existe uma importação chamada ${nomeArquivo} nesta instituição.`);
             return res.status(409).send(
                 "Já existe uma importação com esse nome nesta instituição."
             );
         }
     } catch (erro) {
-        console.error("[ERRO] Falha ao verificar importação existente: " +
-            (erro && erro.name ? erro.name : "Erro desconhecido"));
+        registrarFalhaUpload(
+            "não foi possível verificar importações existentes: " +
+                descricaoErro(erro)
+        );
         return res.status(500).send(
             "Não foi possível verificar se já existe uma importação com esse nome."
         );
     }
 
     try {
-        console.info("[INFO] Arquivo recebido: " + nomeArquivo);
+        const configuracoes = await usuarioModel.obterConfiguracoes(req.sessao.idUsuario);
+        const nomeInstituicao = configuracoes[0] && configuracoes[0].nomeInstituicao;
+        if (!nomeInstituicao) {
+            throw new Error("Não foi possível determinar o nome da instituição.");
+        }
+        const chaveS3 = chaveArquivoPendente(nomeInstituicao, nomeArquivo);
         const resultado = await importacaoModel.registrar(
             nomeArquivo,
             req.sessao.idUsuario
         );
         const idImportacao = resultado.insertId;
-        await statusLogger.registrarNome(idImportacao, nomeArquivo);
 
         let uploadConfirmado = false;
         try {
             await s3.send(new PutObjectCommand({
                 Bucket: bucket,
-                Key: nomeArquivo,
+                Key: chaveS3,
                 Body: arquivo.buffer,
                 ContentType: extensao === "csv" ? "text/csv" : TIPO_XLSX,
                 IfNoneMatch: "*",
@@ -219,20 +251,14 @@ async function enviar(req, res) {
             try {
                 objetoExistente = await s3.send(new HeadObjectCommand({
                     Bucket: bucket,
-                    Key: nomeArquivo
+                    Key: chaveS3
                 }));
             } catch (erroVerificacao) {
                 if (!ehNaoEncontrado(erroVerificacao)) {
-                    await statusLogger.registrar(
-                        idImportacao,
-                        "UPLOAD",
-                        "ERRO",
-                        "falha ao confirmar upload: " +
-                            (erroVerificacao && erroVerificacao.name
-                                ? erroVerificacao.name
-                                : "Erro desconhecido")
+                    registrarFalhaUpload(
+                        `não foi possível confirmar o envio de ${nomeArquivo}: ` +
+                            descricaoErro(erroVerificacao)
                     );
-                    console.error("[ERRO] Não foi possível confirmar o upload: " + nomeArquivo);
                     return res.status(500).send(
                         "O envio falhou e a importação foi mantida para verificação."
                     );
@@ -251,19 +277,13 @@ async function enviar(req, res) {
                 try {
                     await s3.send(new DeleteObjectCommand({
                         Bucket: bucket,
-                        Key: nomeArquivo
+                        Key: chaveS3
                     }));
                 } catch (erroLimpeza) {
-                    await statusLogger.registrar(
-                        idImportacao,
-                        "UPLOAD",
-                        "ERRO",
-                        "falha ao remover upload incompleto: " +
-                            (erroLimpeza && erroLimpeza.name
-                                ? erroLimpeza.name
-                                : "Erro desconhecido")
+                    registrarFalhaUpload(
+                        `não foi possível remover o envio incompleto de ${nomeArquivo}: ` +
+                            descricaoErro(erroLimpeza)
                     );
-                    console.error("[ERRO] Falha ao limpar upload incompleto: " + nomeArquivo);
                     return res.status(500).send(
                         "O envio falhou e a importação foi mantida para verificação."
                     );
@@ -271,31 +291,16 @@ async function enviar(req, res) {
             }
 
             if (!uploadConfirmado) {
-                await statusLogger.registrar(
-                    idImportacao,
-                    "UPLOAD",
-                    "ERRO",
-                    erroUpload && erroUpload.name ? erroUpload.name : "Erro desconhecido"
-                );
                 try {
                     await importacaoModel.remover(idImportacao);
                 } catch (erroRemocao) {
-                    console.error("[ERRO] Falha ao desfazer registro de upload: " +
-                        (erroRemocao && erroRemocao.name
-                            ? erroRemocao.name
-                            : "Erro desconhecido"));
                     throw erroRemocao;
                 }
                 throw erroUpload;
             }
         }
 
-        await statusLogger.registrar(
-            idImportacao,
-            "UPLOAD",
-            "OK",
-            "enviado ao bucket de entrada"
-        );
+        statusLogger.registrarNoTerminal("UPLOAD", `Arquivo chegou: ${nomeArquivo}`);
         try {
             await logsModel.registrarAcao(
                 req.sessao.idUsuario,
@@ -303,28 +308,26 @@ async function enviar(req, res) {
                 nomeArquivo
             );
         } catch (erroLog) {
-            console.error("[ERRO] Falha ao registrar envio no MySQL:", erroLog);
-        }
-        if (extensao === "xlsx") {
-            await statusLogger.registrar(
-                idImportacao,
-                "XLSX",
-                "OK",
-                "enviado ja em xlsx"
+            registrarFalhaUpload(
+                "falha ao registrar a ação no MySQL: " +
+                    descricaoErro(erroLog)
             );
         }
-
-        console.info("[OK] Arquivo enviado para bucket.sujo: " + nomeArquivo);
         return res.status(201).json({
             mensagem: "Arquivo enviado; aguardando importação no MySQL.",
             id: idImportacao
         });
     } catch (erro) {
         if (ehConflito(erro)) {
+            registrarFalhaUpload(
+                `já existe um objeto chamado ${nomeArquivo} no bucket de entrada.`
+            );
             return res.status(409).send("Já existe um arquivo com esse nome. Exclua o anterior ou renomeie.");
         }
-        console.error("[ERRO] Falha ao enviar arquivo: " +
-            (erro && erro.name ? erro.name : "Erro desconhecido"));
+        registrarFalhaUpload(
+            "não foi possível concluir o envio de " + nomeArquivo + ": " +
+                descricaoErro(erro)
+        );
         return res.status(500).send("Não foi possível enviar o arquivo.");
     }
 }
@@ -336,11 +339,6 @@ async function excluirArquivo(req, res) {
     }
 
     const fkInstituicao = req.sessao.fkInstituicao;
-    const bucketLimpo = process.env.S3_BUCKET_LIMPO;
-    if (!bucketLimpo) {
-        console.error("[ERRO] S3_BUCKET_LIMPO não está definido.");
-        return res.status(500).send("Bucket de saída não configurado (S3_BUCKET_LIMPO).");
-    }
     const bucket = process.env.S3_BUCKET_SUJO || process.env.S3_BUCKET;
     if (!bucket) {
         console.error("[ERRO] S3_BUCKET_SUJO ou S3_BUCKET não está definido no .env.");
@@ -371,30 +369,30 @@ async function excluirArquivo(req, res) {
             return res.status(409).send("Não foi possível identificar o formato do arquivo.");
         }
 
-        const base = nomeArquivo.slice(0, -extensao.length - 1);
-        const chaveXlsx = extensao === "xlsx" ? nomeArquivo : `${base}.xlsx`;
-        const chaveStatus = `Status/registro-${idImportacao}.json`;
+        const configuracoes = await usuarioModel.obterConfiguracoes(req.sessao.idUsuario);
+        const nomeInstituicao = configuracoes[0] && configuracoes[0].nomeInstituicao;
+        if (!nomeInstituicao) {
+            return res.status(409).send("Não foi possível identificar a instituição do arquivo.");
+        }
 
-        const chavesObjetos = [
-            { Bucket: bucket, Key: nomeArquivo },
-            { Bucket: bucketLimpo, Key: chaveXlsx },
-            { Bucket: bucketLimpo, Key: `Dados/importacao-${idImportacao}.json` },
-            { Bucket: bucketLimpo, Key: chaveStatus }
-        ];
+        const base = nomeArquivo.slice(0, -extensao.length - 1);
+        const chaveOriginal = chaveArquivoPendente(nomeInstituicao, nomeArquivo);
+        const chaveXlsx = chaveArquivoPendente(
+            nomeInstituicao,
+            extensao === "xlsx" ? nomeArquivo : `${base}.xlsx`
+        );
+
+        const chavesObjetos = Array.from(new Set([chaveOriginal, chaveXlsx]))
+            .map(function (chave) {
+                return { Bucket: bucket, Key: chave };
+            });
 
         let objetosSalvos = [];
-        let statusSalvo = null;
         try {
             const removida = await importacaoModel.removerDadosPorInstituicao(
                 idImportacao,
                 fkInstituicao,
                 async function () {
-                    statusSalvo = await capturarObjeto(bucketLimpo, chaveStatus);
-
-                    if (!statusSalvo) {
-                        throw new Error("Registro de status não encontrado.");
-                    }
-
                     for (const chaveObjeto of chavesObjetos) {
                         const objeto = await capturarObjeto(
                             chaveObjeto.Bucket,
@@ -428,25 +426,11 @@ async function excluirArquivo(req, res) {
                 );
             }
 
-            await statusLogger.registrar(
-                idImportacao,
-                "EXCLUSAO",
-                "ERRO",
-                erro && erro.name ? erro.name : "Erro desconhecido"
-            );
-
             console.error("[ERRO] Falha ao excluir importação:", erro);
             return res.status(500).send(
                 "Não foi possível concluir a exclusão do arquivo e dos dados."
             );
         }
-
-        await statusLogger.registrar(
-            idImportacao,
-            "EXCLUSAO",
-            "OK",
-            "arquivo e dados excluidos"
-        );
 
         try {
             await logsModel.registrarAcao(
@@ -470,37 +454,10 @@ async function excluirArquivo(req, res) {
     }
 }
 
-async function statusImportacaoS3(idImportacao) {
-    const objeto = await capturarObjeto(
-        process.env.S3_BUCKET_LIMPO,
-        `Status/registro-${idImportacao}.json`
-    );
-
-    if (!objeto) return "processando";
-
-    const registro = JSON.parse(objeto.Body.toString("utf8"));
-
-    if (registro.importado === "✓") return "enviado";
-
-    for (const etapa of ["chegada", "conversao", "limpeza", "extracao", "importado"]) {
-        if (registro[etapa] === "✗") return "erro";
-    }
-
-    return "processando";
-}
-
 async function listar(req, res) {
     try {
         const importacoes = await importacaoModel.listarPorInstituicao(req.sessao.fkInstituicao);
-        const importacoesComStatus = await Promise.all(
-            importacoes.map(async function (importacao) {
-            const status = await statusImportacaoS3(
-                Number(importacao.idImportacao)
-            );
-            return Object.assign({}, importacao, { status: status });
-                        })
-        );
-        return res.json(importacoesComStatus);
+        return res.json(importacoes);
     } catch (erro) {
         console.error("[ERRO] Falha ao listar importações: " +
             (erro && erro.name ? erro.name : "Erro desconhecido"));
@@ -511,6 +468,7 @@ async function listar(req, res) {
 module.exports = {
     receber,
     enviar,
+    registrarFalhaUpload,
     excluirArquivo,
     listar,
     chaveDaImportacao,

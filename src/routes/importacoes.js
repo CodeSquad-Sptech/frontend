@@ -14,6 +14,7 @@ router.post("/", exigirSessao, exigirAdmin, function (req, res) {
             const mensagem = erro.code === "LIMIT_FILE_SIZE"
                 ? "O arquivo passa de 10 MB."
                 : "Arquivo inválido.";
+            importacaoController.registrarFalhaUpload(mensagem);
             return res.status(400).send(mensagem);
         }
 

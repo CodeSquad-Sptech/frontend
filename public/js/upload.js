@@ -74,7 +74,7 @@ async function carregarArquivos() {
         }
 
         temImportacoesPendentes = arquivos.some(function (arquivo) {
-            return arquivo.status !== "concluido" && arquivo.status !== "falha";
+            return arquivo.status === "processando";
         });
         listaArquivos.innerHTML = arquivos.map(function (arquivo) {
             const tipoArquivo = arquivo.nomeArquivo.toLowerCase().endsWith(".csv") ? "CSV" : "XLS";
