@@ -702,9 +702,7 @@ function adicionarAdministrador(evento) {
 }
 
 function mostrarAdm() {
-    if (usuarioAdministrador) {
-        cartaoAdm.style.display = "block";
-    } else {
+    if (!usuarioAdministrador) {
         cartaoAdm.style.display = "none";
     }
 }

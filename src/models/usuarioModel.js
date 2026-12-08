@@ -1,39 +1,4 @@
 const database = require("../config/config");
-const crypto = require("crypto");
-
-function gerarHashSenha(senha) {
-    const salt = crypto.randomBytes(16).toString("hex");
-    const hash = crypto.pbkdf2Sync(senha, salt, 100000, 64, "sha512").toString("hex");
-    return "pbkdf2$" + salt + "$" + hash;
-}
-
-function verificarSenha(senha, senhaArmazenada) {
-    if (!senhaArmazenada) {
-        return false;
-    }
-
-    if (!senhaArmazenada.startsWith("pbkdf2$")) {
-        return senha === senhaArmazenada;
-    }
-
-    const partes = senhaArmazenada.split("$");
-    if (partes.length !== 3) {
-        return false;
-    }
-
-    const hashInformado = crypto.pbkdf2Sync(
-        senha,
-        partes[1],
-        100000,
-        64,
-        "sha512"
-    ).toString("hex");
-
-    const hashArmazenado = Buffer.from(partes[2], "hex");
-    const hashRecebido = Buffer.from(hashInformado, "hex");
-    return hashArmazenado.length === hashRecebido.length &&
-        crypto.timingSafeEqual(hashArmazenado, hashRecebido);
-}
 
 function autenticar(email, senha) {
     const instrucaoSql = `
@@ -59,21 +24,11 @@ function autenticar(email, senha) {
 
     return database.executar(instrucaoSql, [email]).then(function (usuarios) {
         const usuario = usuarios.find(function (item) {
-            return verificarSenha(senha, item.senha);
+            return senha === item.senha;
         });
 
         if (!usuario) {
             return [];
-        }
-
-        if (!usuario.senha.startsWith("pbkdf2$")) {
-            usuario.senha = gerarHashSenha(senha);
-            database.executar(
-                "UPDATE usuario SET senha = ? WHERE idUsuario = ?;",
-                [usuario.senha, usuario.idUsuario]
-            ).catch(function (erro) {
-                console.error("Não foi possível atualizar o hash da senha:", erro);
-            });
         }
 
         delete usuario.senha;
@@ -107,7 +62,7 @@ function cadastrar(nome, email, senha, idInstituicao) {
 
     return database.executar(
         instrucaoSql,
-        [nome, email, gerarHashSenha(senha), idInstituicao]
+        [nome, email, senha, idInstituicao]
     ).then(function (resultado) {
         return criarConfiguracao(resultado.insertId, null)
             .then(function () {

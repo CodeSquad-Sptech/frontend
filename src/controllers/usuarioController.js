@@ -1,7 +1,6 @@
 const usuarioModel = require("../models/usuarioModel");
 const logsModel = require("../models/logsModel");
 const path = require("path");
-const crypto = require("crypto");
 const fs = require("fs");
 const { DeleteObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
 const s3 = require("../config/s3");
