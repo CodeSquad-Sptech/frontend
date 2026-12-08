@@ -707,6 +707,8 @@ function adicionarAdministrador(evento) {
 function adicionarUsuario(evento) {
     console.log("adicionarUsuario");
     evento.preventDefault();
+
+    mostrarMensagemConfiguracao(mensagemUsuario, "Aguarde...");
     if (!usuarioAdministrador) {
         return;
     }

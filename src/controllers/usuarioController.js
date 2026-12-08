@@ -457,7 +457,8 @@ function cadastrar(req, res) {
         nome,
         email,
         senha,
-        instituicoes[0].idInstituicao
+        instituicoes[0].idInstituicao,
+        codigo
       );
     })
     .then(function (resultadoCadastro) {

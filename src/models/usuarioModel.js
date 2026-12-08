@@ -39,13 +39,13 @@ function autenticar(email, senha) {
 function buscarInstituicaoPorCodigo(codigo) {
     const instrucaoSql = `
         SELECT fkInstituicao AS idInstituicao
-        from codigos where codigo = ?;
+        from codigos where codigo = ? and ativo = 1;
     `;
 
     return database.executar(instrucaoSql, [codigo]);
 }
 
-function cadastrar(nome, email, senha, idInstituicao) {
+function cadastrar(nome, email, senha, idInstituicao, codigo) {
     const instrucaoSql = `
         INSERT INTO usuario (
             nome,
@@ -60,14 +60,19 @@ function cadastrar(nome, email, senha, idInstituicao) {
 
     return database.executar(
         instrucaoSql,
-        [nome, email, senha, idInstituicao]
+        [nome, email, senha, idInstituicao, codigo]
     ).then(function (resultado) {
         return criarConfiguracao(resultado.insertId, null)
             .then(function () {
                 return resultado;
             });
+    }).then(function (resultado) {
+        const instrucaoSqlCodigo = `
+            update codigos set ativo = 0 where codigo = ?;
+        `;
+        return database.executar(instrucaoSqlCodigo, [codigo]);
     });
-}
+};
 
 function criarConfiguracao(idUsuario, fotoPerfil) {
     const instrucaoSql = `

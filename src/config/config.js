@@ -8,6 +8,7 @@ var mySqlConfig = {
     password: process.env.DB_PASSWORD,
     port:     process.env.DB_PORT,
     charset:  "utf8mb4",
+    multipleStatements: true,
 };
 
 const pool = mysql.createPool(mySqlConfig);
