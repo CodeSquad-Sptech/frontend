@@ -11,6 +11,8 @@ const FOTOS_PREDEFINIDAS = [
   "img/pessoa3.png",
   "img/usuarioSemFoto.png"
 ];
+const crypto = require("crypto");
+const CARACTERES = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 function removerLogoAnterior(logo) {
   const correspondencia = /^\/uploads\/empresa\/([a-f0-9-]+\.(jpg|png|webp))$/i.exec(logo || "");
@@ -513,6 +515,30 @@ function salvarAlteracoes(req, res) {
       });
 }
 
+function criarCodigo(req, res) {
+  const idInstituicao = req.body.idInstituicaoServer ? req.body.idInstituicaoServer : null;
+
+  if (!idInstituicao) {
+    return res.status(400).send("ID da instituição não fornecido.");
+  }
+
+  let codigo = "";
+  let tamanho = 10;
+
+  for (let i = 0; i < tamanho; i++) {
+    codigo += CARACTERES[crypto.randomInt(0, CARACTERES.length)];
+  }
+
+  usuarioModel
+    .criarCodigo(idInstituicao, codigo)
+    .then(function () {
+      return res.json({ mensagem: "Código criado com sucesso!", codigo: codigo });
+    })
+    .catch(function (erro) {
+      console.error(erro);
+      return res.status(500).send("Não foi possível criar o código.");
+    });
+}
 module.exports = {
   autenticar,
   obterConfiguracoes,
@@ -523,5 +549,6 @@ module.exports = {
   salvarPreferencias,
   sair,
   cadastrar,
-  salvarAlteracoes
+  salvarAlteracoes,
+  criarCodigo
 }

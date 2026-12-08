@@ -84,6 +84,10 @@ router.put(
     usuarioController.salvarPreferencias
 );
 
+router.post("/configuracoes/codigo", exigirSessao, exigirAdministrador, function(req, res) {
+    usuarioController.criarCodigo(req, res);
+});
+
 router.use(function (erro, req, res, next) {
     if (erro instanceof multer.MulterError && erro.code == "LIMIT_FILE_SIZE") {
         return res.status(400).send("A imagem deve ter no máximo 2 MB.");

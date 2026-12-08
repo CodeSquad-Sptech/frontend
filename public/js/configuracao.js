@@ -12,7 +12,7 @@ const botaoRemoverLogoEmpresa = document.getElementById("removerLogoEmpresa");
 const fotoPerfilEnviada = document.getElementById("fotoPerfilEnviada");
 const previsualizacaoFotoPerfil = document.getElementById("previsualizacaoFotoPerfil");
 const botaoRemoverFotoPerfil = document.getElementById("removerFotoPerfil");
-const cartaoAdministradores = document.getElementById("cartaoAdministradores");
+const cartaoAdministradores = document.getElementById("cartaoAdm");
 const campoTamanhoFonte = document.getElementById("tamanhoFonte");
 const campoTema = document.getElementById("tema");
 const formularioAparencia = document.getElementById("formAparencia");
@@ -31,6 +31,9 @@ const emailUsuario = document.getElementById("emailUsuario");
 const senhaUsuario = document.getElementById("senhaUsuario");
 const botaoSalvarPerfil = document.getElementById("botaoSalvarPerfil");
 const cartaoAdm = document.getElementById("cartaoAdm");
+const formUser = document.getElementById("formUsuario");
+const campoEmailUsuario = document.getElementById("emailUsuarioCadastro");
+const mensagemUsuario = document.getElementById("mensagemUsuario");
 const usuarioAdministrador =
     sessionStorage.ADMINISTRADOR == "1" ||
     sessionStorage.ADMINISTRADOR == "true";
@@ -701,11 +704,29 @@ function adicionarAdministrador(evento) {
     );
 }
 
+function adicionarUsuario(evento) {
+    evento.preventDefault();
+    if (!usuarioAdministrador) {
+        return;
+    }
+    try {
+        javamailer.enviar(campoEmailUsuario.value.trim(), sessionStorage.ID_INSTITUICAO);
+    } catch (erro) {
+        console.error("Não foi possível enviar o convite:", erro);
+        mostrarMensagemConfiguracao(mensagemUsuario, "Não foi possível enviar o convite.");
+    }
+}
+
 function mostrarAdm() {
     if (!usuarioAdministrador) {
         cartaoAdm.style.display = "none";
     }
 }
+
+function mostrarRespostaAddUser(resposta) {
+    mensagemUsuario.textContent = "Sucesso! E-mail enviado para cadastro.";
+}
+
 
 opcoesFoto.addEventListener("click", clicarNasOpcoesDeFoto);
 campoFoto.addEventListener("change", escolherFoto);
@@ -719,6 +740,7 @@ formularioAparencia.addEventListener("submit", salvarAparencia);
 formularioInformacoesPessoais.addEventListener("submit", salvarAlteracoes);
 listaAdministradores.addEventListener("click", clicarNaListaDeAdministradores);
 formularioAdministrador.addEventListener("submit", adicionarAdministrador);
+formUser.addEventListener("submit", adicionarUsuario);
 configurarAcessoConfiguracoes();
 if (usuarioAdministrador) {
     mostrarAdministradores();

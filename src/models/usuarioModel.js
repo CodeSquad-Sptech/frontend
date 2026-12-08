@@ -156,6 +156,17 @@ function atualizarDados(id, nome, email, senha) {
     );
 }
 
+function criarCodigo(idInstituicao, codigo) {
+    const instrucaoSql = `
+        INSERT INTO codigos (codigo, fkInstituicao)
+        VALUES (?, ?);
+    `;
+    return database.executar(
+        instrucaoSql,
+        [codigo, idInstituicao]
+    );
+}
+
 module.exports = {
     autenticar,
     buscarInstituicaoPorCodigo,
@@ -165,5 +176,6 @@ module.exports = {
     salvarPerfil,
     salvarEmpresa,
     salvarPreferencias,
-    atualizarDados
+    atualizarDados,
+    criarCodigo
 };

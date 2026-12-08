@@ -54,7 +54,8 @@
 
 .cartao-configuracao > label,
 #formEmpresa label,
-#formAdministrador label {
+#formAdministrador label,
+#formUsuario label {
     display: block;
     margin: 18px 0 6px;
     color: var(--azul-escuro);
