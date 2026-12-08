@@ -1,14 +1,6 @@
 CREATE DATABASE evolua;
 USE evolua;
 
-CREATE TABLE codigos (
-    idCodigo INT PRIMARY KEY AUTO_INCREMENT,
-    codigo VARCHAR(10) UNIQUE,
-    criadoEm DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    expiraEm DATETIME NOT NULL DEFAULT(CURRENT_TIMESTAMP + INTERVAL 7 DAY),
-    ativo TINYINT DEFAULT 1
-);
-
 CREATE TABLE instituicao (
     idInstituicao INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL,
@@ -17,10 +9,18 @@ CREATE TABLE instituicao (
     uf VARCHAR(2),
     cidade VARCHAR(100),
     dataCadastro DATE,
-    ativo TINYINT NOT NULL,
-    fkCodigo INT,
-    CONSTRAINT fkInstituicaoCodigo
-        FOREIGN KEY (fkCodigo) REFERENCES codigos(idCodigo)
+    ativo TINYINT NOT NULL
+);
+
+CREATE TABLE codigos (
+    idCodigo INT PRIMARY KEY AUTO_INCREMENT,
+    codigo VARCHAR(10) UNIQUE,
+    criadoEm DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expiraEm DATETIME NOT NULL DEFAULT(CURRENT_TIMESTAMP + INTERVAL 7 DAY),
+    ativo TINYINT DEFAULT 1,
+    fkInstituicao int,
+    CONSTRAINT fkCodigosInstituicao
+		FOREIGN KEY (fkInstituicao) REFERENCES instituicao(idInstituicao)
 );
 
 CREATE TABLE cargo (
@@ -236,18 +236,18 @@ CREATE TABLE logs (
     idLogs INT PRIMARY KEY AUTO_INCREMENT,
     empresa VARCHAR(45),
     funcionario VARCHAR(45),
-    nivel VARCHAR(7),
+    nivel VARCHAR(10),
     mensagem VARCHAR(100),
     dataHora DATETIME
 );
 
-INSERT INTO codigos VALUES
-(1, "1234567890", default, "2027-01-01 00:00:00", default);
-
 INSERT INTO instituicao
-(idInstituicao, nome, cnpj, uf, cidade, dataCadastro, ativo, fkCodigo)
+(idInstituicao, nome, cnpj, uf, cidade, dataCadastro, ativo)
 VALUES
-(1, 'Evolua', '00000000000008', 'SP', 'São Paulo', '2020-01-01', 1, 1);
+(1, 'Evolua', '00000000000008', 'SP', 'São Paulo', '2020-01-01', 1);
+
+INSERT INTO codigos VALUES
+(1, "1234567890", default, "2027-01-01 00:00:00", default, 1);
 
 INSERT INTO cargo (idCargo, nome)
 VALUES 
