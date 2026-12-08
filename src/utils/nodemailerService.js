@@ -34,7 +34,7 @@ async function criarCodigo(idInstituicao) {
     throw new Error("ID da instituição é obrigatório.");
   }
 
-  const endereco = "http://localhost:3333";
+  const endereco = `http://${process.env.APP_HOST}:${process.env.APP_PORT}`;
   const resposta = await fetch(endereco + "/usuarios/configuracoes/codigo", {
     method: "POST",
     headers: {
