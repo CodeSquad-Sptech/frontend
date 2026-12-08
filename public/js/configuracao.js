@@ -96,30 +96,30 @@ function salvarAlteracoes(evento) {
             idServer: id
         })
     })
-    .then(function (resposta) {
-        mensagemPessoal.textContent = "";
-        if (!resposta.ok) {
+        .then(function (resposta) {
+            mensagemPessoal.textContent = "";
+            if (!resposta.ok) {
+                mostrarMensagemConfiguracao(
+                    mensagemPessoal,
+                    "Não foi possível salvar as alterações."
+                );
+            } else {
+                mostrarMensagemConfiguracao(
+                    mensagemPessoal,
+                    "Alterações salvas com sucesso!"
+                );
+                nomeUsuario.value = "";
+                emailUsuario.value = "";
+                senhaUsuario.value = "";
+            }
+        })
+        .catch(function (erro) {
+            console.error(erro);
             mostrarMensagemConfiguracao(
                 mensagemPessoal,
-                "Não foi possível salvar as alterações."
+                "Erro ao salvar alterações."
             );
-        } else {
-            mostrarMensagemConfiguracao(
-                mensagemPessoal,
-                "Alterações salvas com sucesso!"
-            );
-            nomeUsuario.value = "";
-            emailUsuario.value = "";
-            senhaUsuario.value = "";
-        }
-    })
-    .catch(function (erro) {
-        console.error(erro);
-        mostrarMensagemConfiguracao(
-            mensagemPessoal,
-            "Erro ao salvar alterações."
-        );
-    });
+        });
 }
 
 function mostrarMensagemTemporaria(elemento, mensagem) {
@@ -705,16 +705,39 @@ function adicionarAdministrador(evento) {
 }
 
 function adicionarUsuario(evento) {
+    console.log("adicionarUsuario");
     evento.preventDefault();
     if (!usuarioAdministrador) {
         return;
     }
-    try {
-        javamailer.enviar(campoEmailUsuario.value.trim(), sessionStorage.ID_INSTITUICAO);
-    } catch (erro) {
-        console.error("Não foi possível enviar o convite:", erro);
-        mostrarMensagemConfiguracao(mensagemUsuario, "Não foi possível enviar o convite.");
-    }
+    console.log("Enviando convite para:", campoEmailUsuario.value.trim());
+    fetch("/usuarios/configuracoes/convidar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            emailServer: campoEmailUsuario.value.trim(),
+            idInstituicaoServer: sessionStorage.ID_INSTITUICAO
+        })
+    })
+        .then(function (resposta) {
+            if (!resposta.ok) {
+                return resposta.text().then(function (texto) {
+                    throw new Error(texto || "Não foi possível enviar o convite.");
+                });
+            }
+        })
+        .then(function () {
+            console.log("Convite enviado com sucesso para:", campoEmailUsuario.value.trim());
+            mostrarMensagemConfiguracao(mensagemUsuario, "Convite enviado com sucesso!");
+            formUser.reset();
+        })
+        .catch(function (erro) {
+            console.error("Não foi possível enviar o convite:", erro);
+            mostrarMensagemConfiguracao(
+                mensagemUsuario,
+                erro.message || "Não foi possível enviar o convite."
+            );
+        });
 }
 
 function mostrarAdm() {
@@ -722,11 +745,6 @@ function mostrarAdm() {
         cartaoAdm.style.display = "none";
     }
 }
-
-function mostrarRespostaAddUser(resposta) {
-    mensagemUsuario.textContent = "Sucesso! E-mail enviado para cadastro.";
-}
-
 
 opcoesFoto.addEventListener("click", clicarNasOpcoesDeFoto);
 campoFoto.addEventListener("change", escolherFoto);

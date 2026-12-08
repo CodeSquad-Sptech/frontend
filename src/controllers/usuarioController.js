@@ -188,7 +188,8 @@ function autenticar(req, res) {
         fotoPerfil: imagemParaDataUrl(usuario.fotoPerfil) || "img/usuarioSemFoto.png",
         modoEscuro: modoEscuro,
         tema: modoEscuro ? "escuro" : "claro",
-        tamanhoFonte: converterTamanhoFonte(usuario.tamanhoFonte || 16)
+        tamanhoFonte: converterTamanhoFonte(usuario.tamanhoFonte || 16),
+        fkInstituicao: usuario.fkInstituicao
       });
     })
     .catch(function (erro) {
@@ -517,6 +518,7 @@ function salvarAlteracoes(req, res) {
 
 function criarCodigo(req, res) {
   const idInstituicao = req.body.idInstituicaoServer ? req.body.idInstituicaoServer : null;
+  console.log("Criando código para a instituição com ID:", idInstituicao);
 
   if (!idInstituicao) {
     return res.status(400).send("ID da instituição não fornecido.");
@@ -539,6 +541,7 @@ function criarCodigo(req, res) {
       return res.status(500).send("Não foi possível criar o código.");
     });
 }
+
 module.exports = {
   autenticar,
   obterConfiguracoes,
