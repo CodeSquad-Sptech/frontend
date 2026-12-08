@@ -12,6 +12,7 @@ const transporter = nodemailer.createTransport({
 });
 
 async function enviar(email, idInstituicao) {
+  console.log("Enviando convite para:", email, "com ID da instituição:", idInstituicao);
   try {
     const linkCadastro = await criarCodigo(idInstituicao);
 
@@ -22,7 +23,6 @@ async function enviar(email, idInstituicao) {
       text: "Olá! Você foi convidado a se cadastrar na plataforma Evolua. Clique no link para se cadastrar: " + linkCadastro,
     });
     console.log("E-mail enviado");
-    mostrarRespostaAddUser();
   } catch (erro) {
     console.error("Falha ao enviar:", erro.message);
     throw erro;
@@ -34,8 +34,8 @@ async function criarCodigo(idInstituicao) {
     throw new Error("ID da instituição é obrigatório.");
   }
 
-  const enderecoLocal = "http://localhost:3333";
-  const resposta = await fetch(enderecoLocal + "/usuarios/configuracoes/codigo", {
+  const endereco = "http://localhost:3333";
+  const resposta = await fetch(endereco + "/usuarios/configuracoes/codigo", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -53,7 +53,7 @@ async function criarCodigo(idInstituicao) {
     throw new Error("A resposta do servidor não contém o código de cadastro.");
   }
 
-  return enderecoLocal + "/cadastro.html?code=" + encodeURIComponent(dados.codigo);
+  return endereco + "/cadastro.html?code=" + encodeURIComponent(dados.codigo);
 }
 
 module.exports = { enviar };

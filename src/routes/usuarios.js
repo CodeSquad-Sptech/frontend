@@ -1,6 +1,7 @@
 var express = require("express");
 var router = express.Router();
 var multer = require("multer");
+var nodemailerService = require("../utils/nodemailerService");
 
 var usuarioController = require("../controllers/usuarioController");
 var sessoes = require("../config/sessoes");
@@ -84,8 +85,19 @@ router.put(
     usuarioController.salvarPreferencias
 );
 
-router.post("/configuracoes/codigo", exigirSessao, exigirAdministrador, function(req, res) {
+router.post("/configuracoes/codigo", function(req, res) {
     usuarioController.criarCodigo(req, res);
+});
+
+router.post("/configuracoes/convidar", async function(req, res) {
+    try {
+        console.log("routes Enviando convite para:", req.body.emailServer, "com ID da instituição:", req.body.idInstituicaoServer);
+        await nodemailerService.enviar(req.body.emailServer, req.body.idInstituicaoServer);
+        return res.status(200).json({ mensagem: "Convite enviado com sucesso." });
+    } catch (erro) {
+        console.error("routes Erro ao enviar convite:", erro);
+        return res.status(500).send("Erro ao enviar convite.");
+    }
 });
 
 router.use(function (erro, req, res, next) {
