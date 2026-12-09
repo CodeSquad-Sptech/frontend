@@ -165,8 +165,8 @@ function alterarAdministrador(sessao, identificador, promover) {
         if (!promover && usuario.idUsuario === sessao.idUsuario) return {status: 409, mensagem: "Você não pode remover sua própria permissão."};
         const jaAdministrador = administradores.some(u => u.idUsuario === usuario.idUsuario);
         if (jaAdministrador === promover) return {status: 409, mensagem: promover ? "Essa conta já é administradora." : "Essa conta já deixou de ser administradora."};
-        const [cargo] = await executar("SELECT idCargo FROM cargo WHERE nome = ?", [promover ? "Administrador" : "Usuário"]);
-        if (!cargo) throw new Error("Cargo não configurado.");
+        const [cargo] = await executar("SELECT idCargo FROM cargo WHERE idCargo = ?", [promover ? 1 : 2]);
+        if (!cargo) throw new Error("Cargo não existe na tabela cargo (esperado id 1 = Administrador, 2 = Usuário).");
         await executar("UPDATE usuario SET fkCargo = ? WHERE idUsuario = ?", [cargo.idCargo, usuario.idUsuario]);
         return {status: 200, idUsuario: usuario.idUsuario, mensagem: promover ? "Administrador adicionado." : "Cargo alterado para Usuário."};
     });
