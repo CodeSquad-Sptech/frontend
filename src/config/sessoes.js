@@ -37,6 +37,11 @@ function encerrarSessao(token) {
 }
 
 module.exports = {
+    invalidarUsuario(idUsuario) {
+        for (const [token, sessao] of sessoes) {
+            if (sessao.idUsuario === idUsuario) sessoes.delete(token);
+        }
+    },
     criarSessao,
     buscarSessao,
     encerrarSessao,

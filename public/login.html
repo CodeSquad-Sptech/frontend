@@ -57,7 +57,7 @@
                     </div>
                 </div>
 
-                <button class="botao-entrar" type="button" onclick="entrar()">
+                <button class="botao-entrar" type="submit">
                     Entrar
                 </button>
             </form>
@@ -83,9 +83,15 @@
     botao.addEventListener("click", alternarVisibilidadeSenha);
   });
 
-  function entrar() {
-    const emailVar = email.value;
-    const senhaVar = senha.value;
+  const formulario = document.querySelector(".formulario");
+  const botaoEntrar = formulario.querySelector(".botao-entrar");
+  formulario.addEventListener("submit", entrar);
+
+  function entrar(evento) {
+    evento.preventDefault();
+    if (botaoEntrar.disabled) return;
+    const emailVar = document.getElementById("email").value.trim();
+    const senhaVar = document.getElementById("senha").value;
 
     limparErros();
 
@@ -105,6 +111,7 @@
     }
 
     if (valido) {
+      botaoEntrar.disabled = true;
       fetch("/usuarios/autenticar", {
         method: "POST",
         headers: {
@@ -118,12 +125,14 @@
         .then(function (resposta) {
           if (!resposta.ok) {
             return resposta.text().then(function (texto) {
+              console.warn("[Evolua] Login recusado (HTTP " + resposta.status + ").");
               erro_senha.textContent = texto || "Não foi possível realizar o login.";
               return false;
             });
           }
 
           return resposta.json().then(function (json) {
+            sessionStorage.clear();
             sessionStorage.setItem("evolua_token", json.token);
             sessionStorage.EMAIL_USUARIO = json.email;
             sessionStorage.NOME_USUARIO = json.nome;
@@ -143,7 +152,9 @@
             return;
           }
 
+          console.info("[Evolua] Login realizado com sucesso.");
           fetch("/logs/log", {
+            keepalive: true,
             method: "POST",
             headers: {
               "Content-type": "application/json"
@@ -152,18 +163,14 @@
               nivelServer: "Informação",
               mensagemServer: `LOGIN REALIZADO: email = ${emailVar}`
             })
-          })
-          .then(function () {
-              setTimeout(function () {
-                window.location = "dashboard.html";
-              }, 500);
-          })
+          }).catch(function () { console.warn("[Evolua] Falha ao registrar login."); });
+          window.location.replace("dashboard.html");
         })
         .catch(function (erro) {
           console.error("Erro ao tentar realizar o login:", erro);
 
           erro_senha.textContent = "Não foi possível conectar ao servidor. Tente novamente.";
-        });
+        }).finally(function () { botaoEntrar.disabled = false; });
 
       return false;
     }

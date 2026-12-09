@@ -24,7 +24,6 @@ const mensagemAparencia = document.getElementById("mensagemAparencia");
 const mensagemPessoal = document.getElementById("mensagemPessoal");
 const mensagemEmpresa = document.getElementById("mensagemEmpresa");
 const mensagemAdministrador = document.getElementById("mensagemAdministrador");
-const campoNomeAdministrador = document.getElementById("nomeAdministrador");
 const campoEmailAdministrador = document.getElementById("emailAdministrador");
 const nomeUsuario = document.getElementById("nomeUsuario");
 const emailUsuario = document.getElementById("emailUsuario");
@@ -61,13 +60,23 @@ function mostrarMensagemConfiguracao(elemento, mensagem) {
     elemento.hidden = !mensagem;
 }
 
+const alterarSenhaPerfil = document.getElementById("alterarSenhaPerfil");
+nomeUsuario.value = sessionStorage.NOME_USUARIO || "";
+emailUsuario.value = sessionStorage.EMAIL_USUARIO || "";
+alterarSenhaPerfil.addEventListener("change", function () {
+    senhaUsuario.value = "";
+    senhaUsuario.disabled = !alterarSenhaPerfil.checked;
+    senhaUsuario.required = alterarSenhaPerfil.checked;
+    if (alterarSenhaPerfil.checked) senhaUsuario.focus();
+});
+
 function salvarAlteracoes(evento) {
     evento.preventDefault();
     mostrarMensagemConfiguracao(mensagemPessoal, "");
 
     const nome = nomeUsuario.value.trim();
     const email = emailUsuario.value.trim();
-    const senha = senhaUsuario.value;
+    const senha = alterarSenhaPerfil.checked ? senhaUsuario.value : "";
     const id = sessionStorage.ID_USUARIO || null;
 
     if (id === null) {
@@ -78,7 +87,7 @@ function salvarAlteracoes(evento) {
         return;
     }
 
-    if (!nome && !email && !senha) {
+    if ((!nome || nome === sessionStorage.NOME_USUARIO) && (!email || email === sessionStorage.EMAIL_USUARIO) && !senha) {
         mostrarMensagemConfiguracao(
             mensagemPessoal,
             "Preencha ao menos um campo para salvar as alterações."
@@ -92,8 +101,7 @@ function salvarAlteracoes(evento) {
         body: JSON.stringify({
             nomeServer: nome || null,
             emailServer: email || null,
-            senhaServer: senha || null,
-            idServer: id
+            senhaServer: senha || null
         })
     })
         .then(function (resposta) {
@@ -108,8 +116,13 @@ function salvarAlteracoes(evento) {
                     mensagemPessoal,
                     "Alterações salvas com sucesso!"
                 );
-                nomeUsuario.value = "";
-                emailUsuario.value = "";
+                if (nome) sessionStorage.NOME_USUARIO = nome;
+                if (email) sessionStorage.EMAIL_USUARIO = email;
+                nomeUsuario.value = sessionStorage.NOME_USUARIO;
+                emailUsuario.value = sessionStorage.EMAIL_USUARIO;
+                alterarSenhaPerfil.checked = false;
+                senhaUsuario.disabled = true;
+                senhaUsuario.required = false;
                 senhaUsuario.value = "";
             }
         })
@@ -620,25 +633,46 @@ function salvarAparencia(evento) {
         });
 }
 
-// ---------- Administradores (localStorage) ----------
+const rotaAdministradores = "/usuarios/configuracoes/administradores";
 
-function carregarAdministradores() {
-    const dados = localStorage.getItem(configuracoes_preferenciais.administradores);
-    return dados ? JSON.parse(dados) : [];
+async function carregarUsuariosDisponiveis() {
+    const botao = formularioAdministrador.querySelector('button[type="submit"]');
+    campoEmailAdministrador.disabled = true;
+    botao.disabled = true;
+    try {
+        const resposta = await fetch(rotaAdministradores + "/disponiveis");
+        if (!resposta.ok) throw new Error(await resposta.text());
+        const usuarios = await resposta.json();
+        const vazio = usuarios.length === 0;
+        campoEmailAdministrador.replaceChildren(new Option(
+            vazio ? "Nenhum usuário disponível" : "Selecione um usuário", ""
+        ));
+        for (const usuario of usuarios) {
+            campoEmailAdministrador.add(new Option(usuario.nome + " (" + usuario.email + ")", usuario.email));
+        }
+        campoEmailAdministrador.disabled = vazio;
+        botao.disabled = vazio;
+    } catch (erro) {
+        campoEmailAdministrador.replaceChildren(new Option("Falha ao carregar usuários", ""));
+        console.warn("[Evolua] Falha ao listar usuários disponíveis.", erro.message);
+    }
 }
 
-function salvarAdministradores(administradores) {
-    localStorage.setItem(
-        configuracoes_preferenciais.administradores,
-        JSON.stringify(administradores)
-    );
-    mostrarAdministradores();
+async function mostrarAdministradores() {
+    const opcoesCarregadas = carregarUsuariosDisponiveis();
+    try {
+        const resposta = await fetch(rotaAdministradores);
+        if (!resposta.ok) throw new Error(await resposta.text());
+        renderizarAdministradores(await resposta.json());
+    } catch (erro) {
+        mostrarMensagemConfiguracao(mensagemAdministrador, erro.message);
+        console.warn("[Evolua] Falha ao listar administradores.", erro.message);
+    }
+    await opcoesCarregadas;
 }
 
-function mostrarAdministradores() {
-    listaAdministradores.innerHTML = "";
-    const administradores = carregarAdministradores();
-
+function renderizarAdministradores(administradores) {
+    listaAdministradores.replaceChildren();
     for (let indice = 0; indice < administradores.length; indice++) {
         const administrador = administradores[indice];
         const item = document.createElement("li");
@@ -652,56 +686,44 @@ function mostrarAdministradores() {
         botaoRemover.type = "button";
         botaoRemover.className = "botao-remover";
         botaoRemover.textContent = "Remover";
-        botaoRemover.dataset.indice = indice;
-        botaoRemover.disabled = !usuarioAdministrador;
+        botaoRemover.dataset.id = administrador.idUsuario;
+        botaoRemover.disabled = String(administrador.idUsuario) === sessionStorage.ID_USUARIO;
         item.append(nome, email, botaoRemover);
         listaAdministradores.appendChild(item);
     }
 }
 
+async function alterarCargoAdministrador(url, opcoes) {
+    try {
+        const resposta = await fetch(url, opcoes);
+        const mensagem = await resposta.text();
+        if (!resposta.ok) throw new Error(mensagem);
+        mostrarMensagemConfiguracao(mensagemAdministrador, mensagem);
+        console.info("[Evolua]", mensagem);
+        await mostrarAdministradores();
+        return true;
+    } catch (erro) {
+        mostrarMensagemConfiguracao(mensagemAdministrador, erro.message);
+        console.warn("[Evolua]", erro.message);
+        return false;
+    }
+}
+
 function clicarNaListaDeAdministradores(evento) {
     const botao = evento.target.closest(".botao-remover");
-
-    if (botao) {
-        const administradores = carregarAdministradores();
-        administradores.splice(Number(botao.dataset.indice), 1);
-        salvarAdministradores(administradores);
+    if (botao && !botao.disabled) {
+        alterarCargoAdministrador(rotaAdministradores + "/" + botao.dataset.id, { method: "DELETE" });
     }
 }
 
-function emailJaCadastrado(administradores, email) {
-    for (let indice = 0; indice < administradores.length; indice++) {
-        if (administradores[indice].email == email) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-function adicionarAdministrador(evento) {
+async function adicionarAdministrador(evento) {
     evento.preventDefault();
-
-    if (!usuarioAdministrador) {
-        return;
-    }
-
-    const nome = campoNomeAdministrador.value.trim();
-    const email = campoEmailAdministrador.value.trim().toLowerCase();
-    const administradores = carregarAdministradores();
-
-    if (emailJaCadastrado(administradores, email)) {
-        mostrarMensagemConfiguracao(mensagemAdministrador, "Esse e-mail já está na lista.");
-        return;
-    }
-
-    administradores.push({ nome: nome, email: email });
-    salvarAdministradores(administradores);
-    formularioAdministrador.reset();
-    mostrarMensagemConfiguracao(
-        mensagemAdministrador,
-        "Administrador adicionado somente neste navegador."
-    );
+    const sucesso = await alterarCargoAdministrador(rotaAdministradores, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: campoEmailAdministrador.value.trim() })
+    });
+    if (sucesso) formularioAdministrador.reset();
 }
 
 function adicionarUsuario(evento) {

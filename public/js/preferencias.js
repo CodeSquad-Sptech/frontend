@@ -88,7 +88,8 @@ function aplicarPreferencias() {
 let sincronizandoInstituicao = false;
 
 function sincronizarInstituicao() {
-    if (sincronizandoInstituicao) {
+    const token = sessionStorage.getItem("evolua_token");
+    if (!token || sincronizandoInstituicao) {
         return;
     }
 
@@ -101,6 +102,7 @@ function sincronizarInstituicao() {
             return resposta.json();
         })
         .then(function (configuracoes) {
+            if (sessionStorage.getItem("evolua_token") !== token) return;
             sessionStorage.NOME_EMPRESA = configuracoes.nomeInstituicao || "EVOLUA";
             sessionStorage.LOGO_EMPRESA = configuracoes.logoInstituicao || "";
             aplicarPreferencias();

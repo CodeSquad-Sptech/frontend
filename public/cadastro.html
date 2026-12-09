@@ -92,7 +92,7 @@
   const camposSenha = document.querySelectorAll("[data-campo-senha]");
   const params = new URLSearchParams(window.location.search);
   const codigoVar = params.get("code");
-  console.log(codigoVar)
+
 
   function alternarVisibilidadeSenha(evento) {
     const botao = evento.currentTarget;
@@ -165,6 +165,7 @@
         .then(function (resposta) {
           if (!resposta.ok) {
             return resposta.text().then(function (texto) {
+              console.warn("[Evolua] Cadastro recusado (HTTP " + resposta.status + ").");
               mensagem.textContent = texto || "Não foi possível realizar o cadastro.";
               return false;
             });
@@ -173,20 +174,7 @@
           mensagem.textContent =
             "Cadastro realizado com sucesso! Redirecionando para tela de Login...";
 
-          fetch("/logs/log", {
-            method: "POST",
-            headers: {
-              "Content-type": "application/json"
-            },
-            body: JSON.stringify({
-              nivelServer: "Informação",
-              mensagemServer: `CADASTRO REALIZADO: email = ${emailVar} / codigo = ${codigoVar}`
-            })
-          })
-          .catch(function (erro) {
-            console.error("Erro ao registrar o log do cadastro:", erro);
-          });
-
+          console.info("[Evolua] Cadastro realizado com sucesso.");
           setTimeout(function () {window.location="login.html"}, 500);
           return true;
         })

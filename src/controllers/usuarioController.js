@@ -11,8 +11,6 @@ const FOTOS_PREDEFINIDAS = [
   "img/pessoa3.png",
   "img/usuarioSemFoto.png"
 ];
-const crypto = require("crypto");
-const CARACTERES = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 function removerLogoAnterior(logo) {
   const correspondencia = /^\/uploads\/empresa\/([a-f0-9-]+\.(jpg|png|webp))$/i.exec(logo || "");
@@ -437,7 +435,7 @@ function cadastrar(req, res) {
   const confirmacaoSenha = req.body.confirmacaoSenhaServer;
   const codigo = req.body.codigoServer;
 
-  if (!nome || !email || !senha || !confirmacaoSenha || !codigo) {
+  if (![nome, email, senha, confirmacaoSenha, codigo].every(valor => typeof valor === "string" && valor.length)) {
     return res.status(400).send("Dados inválidos.");
   }
 
@@ -446,24 +444,10 @@ function cadastrar(req, res) {
   }
 
   usuarioModel
-    .buscarInstituicaoPorCodigo(codigo)
-    .then(function (instituicoes) {
-      if (instituicoes.length == 0) {
-        res.status(400).send("O código de acesso fornecido é inválido.");
-        return null;
-      }
-
-      return usuarioModel.cadastrar(
-        nome,
-        email,
-        senha,
-        instituicoes[0].idInstituicao,
-        codigo
-      );
-    })
+    .cadastrar(nome, email, senha, codigo)
     .then(function (resultadoCadastro) {
       if (!resultadoCadastro) {
-        return null;
+        return res.status(400).send("Convite inválido, vencido ou já utilizado.");
       }
         return logsModel.registrarAcao(
           resultadoCadastro.insertId,
@@ -476,7 +460,7 @@ function cadastrar(req, res) {
         });
       })
     .catch(function (erro) {
-      console.error(erro);
+      console.error("Falha no cadastro:", erro.code || erro.name);
       if (!res.headersSent) {
         return res.status(500).send("Erro no servidor.");
       }
@@ -487,24 +471,7 @@ function salvarAlteracoes(req, res) {
   const nome = req.body.nomeServer ? req.body.nomeServer : null;
   const email = req.body.emailServer ? req.body.emailServer : null;
   const senha = req.body.senhaServer ? req.body.senhaServer : null;
-  const id = req.body.idServer ? req.body.idServer : null;
-
-    usuarioModel
-      .atualizarDados(id, nome, email, senha)
-      .then(function () {
-        return res.json({ mensagem: "Alterações salvas com sucesso!" });
-      })
-      .catch(function (erro) {
-        console.error(erro);
-        return res.status(500).send("Não foi possível salvar as alterações.");
-      });
-}
-
-function salvarAlteracoes(req, res) {
-  const nome = req.body.nomeServer ? req.body.nomeServer : null;
-  const email = req.body.emailServer ? req.body.emailServer : null;
-  const senha = req.body.senhaServer ? req.body.senhaServer : null;
-  const id = req.body.idServer ? req.body.idServer : null;
+  const id = req.sessao.idUsuario;
 
     usuarioModel
       .atualizarDados(id, nome, email, senha)
@@ -518,23 +485,9 @@ function salvarAlteracoes(req, res) {
 }
 
 function criarCodigo(req, res) {
-  const idInstituicao = req.body.idInstituicaoServer ? req.body.idInstituicaoServer : null;
-  console.log("Criando código para a instituição com ID:", idInstituicao);
-
-  if (!idInstituicao) {
-    return res.status(400).send("ID da instituição não fornecido.");
-  }
-
-  let codigo = "";
-  let tamanho = 10;
-
-  for (let i = 0; i < tamanho; i++) {
-    codigo += CARACTERES[crypto.randomInt(0, CARACTERES.length)];
-  }
-
-  usuarioModel
-    .criarCodigo(idInstituicao, codigo)
-    .then(function () {
+  usuarioModel.criarCodigo(req.sessao)
+    .then(function (codigo) {
+      if (!codigo) return res.status(403).send("Permissão administrativa necessária.");
       return res.json({ mensagem: "Código criado com sucesso!", codigo: codigo });
     })
     .catch(function (erro) {

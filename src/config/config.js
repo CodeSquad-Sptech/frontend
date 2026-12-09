@@ -83,7 +83,7 @@ function executarTransacao(operacao) {
     });
 }
 
-module.exports = {
+module.exports = { encerrar: () => pool.promise().end(),
     executar,
     executarTransacao
 };

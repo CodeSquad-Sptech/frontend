@@ -11,49 +11,15 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-async function enviar(email, idInstituicao) {
-  console.log("Enviando convite para:", email, "com ID da instituição:", idInstituicao);
-  try {
-    const linkCadastro = await criarCodigo(idInstituicao);
-
+async function enviar(email, codigo) {
+    const endereco = `http://${process.env.APP_HOST}:${process.env.APP_PORT}`;
+    const link = endereco + "/cadastro.html?code=" + encodeURIComponent(codigo);
     await transporter.sendMail({
-      from: process.env.EMAIL,
-      to: email,
-      subject: "Você foi convidado a se cadastrar na plataforma Evolua",
-      text: "Olá! Você foi convidado a se cadastrar na plataforma Evolua. Clique no link para se cadastrar: " + linkCadastro,
+        from: process.env.EMAIL,
+        to: email,
+        subject: "Convite para o Evolua",
+        text: "Você foi convidado a se cadastrar no Evolua. Acesse " + link
     });
-    console.log("E-mail enviado");
-  } catch (erro) {
-    console.error("Falha ao enviar:", erro.message);
-    throw erro;
-  }
-}
-
-async function criarCodigo(idInstituicao) {
-  if (!idInstituicao) {
-    throw new Error("ID da instituição é obrigatório.");
-  }
-
-  const endereco = `http://${process.env.APP_HOST}:${process.env.APP_PORT}`;
-  const resposta = await fetch(endereco + "/usuarios/configuracoes/codigo", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ idInstituicaoServer: idInstituicao })
-  });
-
-  if (!resposta.ok) {
-    const erro = await resposta.text();
-    throw new Error(erro || "Erro ao criar código.");
-  }
-
-  const dados = await resposta.json();
-  if (!dados.codigo) {
-    throw new Error("A resposta do servidor não contém o código de cadastro.");
-  }
-
-  return endereco + "/cadastro.html?code=" + encodeURIComponent(dados.codigo);
 }
 
 module.exports = { enviar };

@@ -13,6 +13,10 @@ let carregandoArquivos = false;
 let recarregarArquivosDepois = false;
 
 function mostrarMensagem(mensagem, erro = false) {
+    if (mensagem) {
+        if (erro) console.warn("[Evolua]", mensagem);
+        else console.info("[Evolua]", mensagem);
+    }
     mensagemUpload.textContent = mensagem;
     mensagemUpload.dataset.erro = erro ? "true" : "false";
 }

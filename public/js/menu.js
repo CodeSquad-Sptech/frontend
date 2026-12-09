@@ -25,15 +25,29 @@ function fecharMenuComEscape(evento) {
     }
 }
 
+const tokenDaPagina = sessionStorage.getItem("evolua_token");
+
+function verificarContaDaPagina() {
+    const tokenAtual = sessionStorage.getItem("evolua_token");
+    if (!tokenAtual) window.location.replace("./login.html");
+    else if (tokenAtual !== tokenDaPagina) window.location.reload();
+}
+
+window.addEventListener("pageshow", verificarContaDaPagina);
+
 function sairDaConta() {
-    fetch("/usuarios/sair", { method: "POST" })
-        .catch(function (erro) {
-            console.error("Erro ao encerrar sessão:", erro);
-        })
-        .finally(function () {
-            sessionStorage.clear();
-            window.location.href = "./login.html";
+    const token = sessionStorage.getItem("evolua_token");
+    sessionStorage.clear();
+    if (token) {
+        fetch("/usuarios/sair", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+            keepalive: true
+        }).catch(function () {
+            console.warn("[Evolua] Sessão local encerrada. Servidor indisponível.");
         });
+    }
+    window.location.replace("./login.html");
 }
 
 botaoMenu.addEventListener("click", alternarMenu);

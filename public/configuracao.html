@@ -107,11 +107,12 @@
                 <h2>Informações Pessoais</h2>
             </div>
             <label for="nomeUsuario">Alterar nome</label>
-            <input type="text" id="nomeUsuario" placeholder="Seu nome completo" />
+            <input type="text" id="nomeUsuario" name="name" autocomplete="name" placeholder="Seu nome completo" />
             <label for="emailUsuario">Alterar e-mail</label>
-            <input type="email" id="emailUsuario" placeholder="Seu e-mail" />
-            <label for="senhaUsuario">Alterar senha</label>
-            <input type="password" id="senhaUsuario" placeholder="Sua nova senha" />
+            <input type="email" id="emailUsuario" name="email" autocomplete="username" placeholder="Seu e-mail" />
+            <label><input type="checkbox" id="alterarSenhaPerfil"> Alterar senha</label>
+            <label for="senhaUsuario" hidden>Nova senha</label>
+            <input type="password" id="senhaUsuario" name="new-password" autocomplete="new-password" disabled placeholder="Sua nova senha" />
             <button class="botao-salvar" type="submit" id="SalvarAlteracoes">Salvar</button>
             <p class="mensagem-configuracao" id="mensagemPessoal" aria-live="polite" hidden></p>
         </form>
@@ -142,11 +143,11 @@
 
             <h3 class="subtitulo-administradores">Administradores</h3>
             <form id="formAdministrador">
-                <label for="nomeAdministrador">Nome</label>
-                <input id="nomeAdministrador" type="text" maxlength="100" required>
-                <label for="emailAdministrador">E-mail</label>
-                <input id="emailAdministrador" type="email" maxlength="120" required>
-                <button class="botao-adicionar" type="submit">Adicionar administrador</button>
+                <label for="emailAdministrador">Usuário da instituição</label>
+                <select id="emailAdministrador" required disabled>
+                    <option value="">Carregando usuários...</option>
+                </select>
+                <button class="botao-adicionar" type="submit" disabled>Adicionar administrador</button>
             </form>
             <p class="mensagem-configuracao" id="mensagemAdministrador" aria-live="polite" hidden></p>
             <ul class="lista-administradores" id="listaAdministradores"></ul>

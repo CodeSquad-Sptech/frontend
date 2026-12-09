@@ -45,6 +45,35 @@ function exigirAdministrador(req, res, next) {
     next();
 }
 
+const usuarioModel = require("../models/usuarioModel");
+const rotaAdministradores = "/configuracoes/administradores";
+router.get(rotaAdministradores + "/disponiveis", exigirSessao, exigirAdministrador, async function (req, res, next) {
+    try {
+        res.json(await usuarioModel.listarUsuariosDisponiveis(req.sessao.fkInstituicao));
+    } catch (erro) { next(erro); }
+});
+
+router.get(rotaAdministradores, exigirSessao, exigirAdministrador, async function (req, res, next) {
+    try {
+        res.json(await usuarioModel.listarAdministradores(req.sessao.fkInstituicao));
+    } catch (erro) { next(erro); }
+});
+
+async function alterarCargo(req, res, next) {
+    try {
+        const promover = req.method === "POST";
+        const identificador = promover ? req.body.email : Number(req.params.id);
+        if (promover ? typeof identificador !== "string" || !identificador.trim() : !Number.isSafeInteger(identificador)) {
+            return res.status(400).send("Identificação da conta inválida.");
+        }
+        const resultado = await usuarioModel.alterarAdministrador(req.sessao, identificador, promover);
+        if (resultado.idUsuario) sessoes.invalidarUsuario(resultado.idUsuario);
+        res.status(resultado.status).send(resultado.mensagem);
+    } catch (erro) { next(erro); }
+}
+router.post(rotaAdministradores, exigirSessao, exigirAdministrador, alterarCargo);
+router.delete(rotaAdministradores + "/:id", exigirSessao, exigirAdministrador, alterarCargo);
+
 router.post("/cadastrar", function (req, res) {
     usuarioController.cadastrar(req, res);
 })
@@ -85,18 +114,29 @@ router.put(
     usuarioController.salvarPreferencias
 );
 
-router.post("/configuracoes/codigo", function(req, res) {
+router.post("/configuracoes/codigo", exigirSessao, exigirAdministrador, function(req, res) {
     usuarioController.criarCodigo(req, res);
 });
 
-router.post("/configuracoes/convidar", async function(req, res) {
+router.post("/configuracoes/convidar", exigirSessao, exigirAdministrador, async function(req, res) {
+    if (!process.env.EMAIL?.trim() || !process.env.SENHA_EMAIL?.trim()) {
+        return res.status(503).send("Envio de convites indisponível. Configure EMAIL e SENHA_EMAIL no servidor e reinicie a aplicação.");
+    }
     try {
-        console.log("routes Enviando convite para:", req.body.emailServer, "com ID da instituição:", req.body.idInstituicaoServer);
-        await nodemailerService.enviar(req.body.emailServer, req.body.idInstituicaoServer);
+        const email = req.body.emailServer;
+        if (typeof email !== "string" || !/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(email)) {
+            return res.status(400).send("Informe um endereço de e-mail válido.");
+        }
+        const codigo = await usuarioModel.criarCodigo(req.sessao);
+        if (!codigo) return res.status(403).send("Permissão administrativa necessária.");
+        await nodemailerService.enviar(email, codigo);
         return res.status(200).json({ mensagem: "Convite enviado com sucesso." });
     } catch (erro) {
-        console.error("routes Erro ao enviar convite:", erro);
-        return res.status(500).send("Erro ao enviar convite.");
+        console.error("[Convite] Falha no envio:", erro.code || erro.name);
+        if (erro.code === "EAUTH") {
+            return res.status(502).send("O Gmail recusou a autenticação do remetente. Confira a conta e a senha de aplicativo no servidor.");
+        }
+        return res.status(500).send("Não foi possível concluir o convite. Consulte o terminal do servidor.");
     }
 });
 
