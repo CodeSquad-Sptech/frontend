@@ -15,6 +15,7 @@ const TAMANHO_MAXIMO = 10 * 1024 * 1024; // 10 MB
 const TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const PREFIXO_ARQUIVO_PENDENTE =
     process.env.PREFIXO_ARQUIVO_PENDENTE || "PENDENTE -";
+const PREFIXO_ARQUIVO_FINALIZADO = "FINALIZADO -";
 
 function registrarFalhaUpload(mensagem) {
     statusLogger.registrarNoTerminal("UPLOAD", "Falha: " + mensagem);
@@ -66,6 +67,10 @@ function sanitizarNomeInstituicao(nomeInstituicao) {
 
 function chaveArquivoPendente(nomeInstituicao, nomeArquivo) {
     return `${PREFIXO_ARQUIVO_PENDENTE} ${sanitizarNomeInstituicao(nomeInstituicao)} - ${nomeArquivo}`;
+}
+
+function chaveArquivoFinalizado(nomeInstituicao, nomeArquivo) {
+    return `${PREFIXO_ARQUIVO_FINALIZADO} ${sanitizarNomeInstituicao(nomeInstituicao)} - ${nomeArquivo}`;
 }
 
 function chaveDaImportacao(nomeArquivo) {
@@ -381,8 +386,12 @@ async function excluirArquivo(req, res) {
             nomeInstituicao,
             extensao === "xlsx" ? nomeArquivo : `${base}.xlsx`
         );
+        const chaveXlsxFinalizado = chaveArquivoFinalizado(
+            nomeInstituicao,
+            extensao === "xlsx" ? nomeArquivo : `${base}.xlsx`
+);
 
-        const chavesObjetos = Array.from(new Set([chaveOriginal, chaveXlsx]))
+        const chavesObjetos = Array.from(new Set([chaveOriginal, chaveXlsx, chaveXlsxFinalizado]))
             .map(function (chave) {
                 return { Bucket: bucket, Key: chave };
             });
@@ -442,7 +451,13 @@ async function excluirArquivo(req, res) {
             console.error("[ERRO] Falha ao registrar exclusão no MySQL:", erroLog);
         }
 
-        console.info("[OK] Importação excluída: " + nomeArquivo);
+        for (const objeto of objetosSalvos) {
+    statusLogger.registrarNoTerminal("S3", `Removido: ${objeto.Key}`);
+}
+if (objetosSalvos.length === 0) {
+    statusLogger.registrarNoTerminal("S3", `Nenhum objeto encontrado para ${nomeArquivo}`);
+}
+console.info("[OK] Importação excluída: " + nomeArquivo);
 
         return res.status(200).json({
             mensagem: "Arquivo e dados removidos. As anotações foram preservadas sem vínculo aos cursos excluídos."
