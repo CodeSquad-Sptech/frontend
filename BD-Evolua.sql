@@ -65,7 +65,7 @@ CREATE TABLE importacao (
 CREATE TABLE info_curso (
     idInfoCurso INT PRIMARY KEY AUTO_INCREMENT,
     ano INT,
-    nomeCurso VARCHAR(45),
+    nomeCurso VARCHAR(150),
     tipoGrauAcademico VARCHAR(45),
     tipoModalidadeEnsino VARCHAR(45),
     tipoNivelAcademico VARCHAR(45),
