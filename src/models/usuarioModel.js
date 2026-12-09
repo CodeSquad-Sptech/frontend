@@ -1,4 +1,3 @@
-const senhas = require("../utils/senhas");
 const { randomInt } = require("node:crypto");
 const database = require("../config/config");
 
@@ -26,26 +25,14 @@ function autenticar(email, senha) {
           AND i.ativo = 1;
     `;
 
-    return database.executar(instrucaoSql, [email]).then(async function ([usuario]) {
-        if (!usuario || typeof senha !== "string" || !(await senhas.conferir(senha, usuario.senha))) return [];
-        if (!senhas.formato.test(usuario.senha)) {
-            await migrarSenha(usuario);
-        }
+    return database.executar(instrucaoSql, [email]).then(function ([usuario]) {
+        if (!usuario || typeof senha !== "string" || senha !== usuario.senha) return [];
         delete usuario.senha;
         return [usuario];
     });
 }
 
-async function migrarSenha(usuario) {
-    const hash = await senhas.gerarHash(usuario.senha);
-    return database.executar(
-        "UPDATE usuario SET senha = ? WHERE idUsuario = ? AND BINARY senha = BINARY ?",
-        [hash, usuario.idUsuario, usuario.senha]
-    );
-}
-
 async function cadastrar(nome, email, senha, codigo) {
-    const hash = await senhas.gerarHash(senha);
     return database.executarTransacao(async function (executar) {
         const consumo = await executar(
             "UPDATE codigos SET ativo = 0 WHERE codigo = ? AND ativo = 1 AND expiraEm > CURRENT_TIMESTAMP",
@@ -54,7 +41,7 @@ async function cadastrar(nome, email, senha, codigo) {
         if (consumo.affectedRows !== 1) return null;
         const usuario = await executar(
             "INSERT INTO usuario (nome, email, senha, ativo, fkInstituicao, fkCargo) SELECT ?, ?, ?, 1, fkInstituicao, 2 FROM codigos WHERE codigo = ?",
-            [nome, email, hash, codigo]
+            [nome, email, senha, codigo]
         );
         await executar("INSERT INTO configuracao (fkUsuario) VALUES (?)", [usuario.insertId]);
         return usuario;
@@ -132,7 +119,7 @@ async function atualizarDados(id, nome, email, senha) {
 
     return database.executar(
         instrucaoSql,
-        [nome, email, senha ? await senhas.gerarHash(senha) : null, id]
+        [nome, email, senha || null, id]
     );
 }
 
@@ -190,7 +177,6 @@ module.exports = {
     listarUsuariosDisponiveis,
     alterarAdministrador,
     autenticar,
-    migrarSenha,
     cadastrar,
     obterConfiguracoes,
     salvarPerfil,

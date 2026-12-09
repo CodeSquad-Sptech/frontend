@@ -264,9 +264,9 @@ VALUES
 INSERT INTO usuario
 (idUsuario, nome, email, senha, ativo, fkInstituicao, fkCargo)
 VALUES
-(1, 'Julia', 'julia@teste.com', 'scrypt-v1$78178c6a5acd164835f1bcaa6798136d$5a90d90e5a4b76a85f91655312753f45016e614eeecd02678f9f4cb0ba4e1406f663debe89fa19e20f93d369b8577524208a9634765504771c6edfb9783b436a', 1, 1, 1),
-(2, 'Vitor', 'vitor@teste.com', 'scrypt-v1$622c3cd172b93e58ad8b3c4648e7d610$144573a2113cb10847aaf86082998cecefd71f4053459c3a3bd2ee7d5ea60e62cc77691a895410f74ef18712794c610a305bbab06611ec03ab9bb02a3d29ab14', 1, 1, 1),
-(3, 'Gi', 'gi@teste.com', 'scrypt-v1$4e50880b191c69e0214451005ee31eae$a611f2ea4629cfe61d1bc4c956c90d34ad2e3b792e6acd3ff5491b389cd1d3d5bc775cf58b1244a15afe3c90dea47784ddfd33f56355ac24451162426f02f3b5', 1, 1, 1),
-(4, 'Lucas', 'lucas@teste.com', 'scrypt-v1$00d68768eccd160bc2016b3d576f0a3c$5481a31e631a08de9be62a53afaac38ed43508753ae3f70fab399332f01793590584a9d81e2806b0de0fddecdf26b1e95da9568d78b3123f5f25ac3c1f1891ba', 1, 1, 1),
-(5, 'Pietro', 'pietro@teste.com', 'scrypt-v1$4d64526d944d2390bbcb42e1ede4112a$9a4ea4b1d1c3b70666348f9fc28fcbf30611d6bb07608226d73457703d4495d0de69318da71bc1ce43c5b70a2bcc42e4ced47e2d82a9dbe922a532cdee382ab6', 1, 1, 1),
-(6, 'Everton', 'everton@teste.com', 'scrypt-v1$04b8a0d108c5c6784ceb8d3994992f32$b65e4cc5046fb7fa3b2f238a22766c904a62ac26f9487becff7c179902420585b73e890d0a5600152856e0ce71861e083138eb461f0540e5e133e658d0d31afc', 1, 1, 1);
+(1, 'Julia', 'julia@teste.com', '12345678', 1, 1, 1),
+(2, 'Vitor', 'vitor@teste.com', '12345678', 1, 1, 1),
+(3, 'Gi', 'gi@teste.com', '12345678', 1, 1, 1),
+(4, 'Lucas', 'lucas@teste.com', '12345678', 1, 1, 1),
+(5, 'Pietro', 'pietro@teste.com', '12345678', 1, 1, 1),
+(6, 'Everton', 'everton@teste.com', '12345678', 1, 1, 1);
