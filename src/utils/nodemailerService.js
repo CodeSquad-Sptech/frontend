@@ -12,9 +12,15 @@ const transporter = nodemailer.createTransport({
 });
 
 async function enviar(email, codigo) {
-    const endereco = (process.env.APP_URL?.trim() ||
-        `http://${process.env.APP_HOST}:${process.env.APP_PORT}`).replace(/\/+$/, "");
-    const link = endereco + "/cadastro.html?code=" + encodeURIComponent(codigo);
+    const base = process.env.APP_URL?.trim() || `http://${process.env.APP_HOST}:${process.env.APP_PORT}`;
+    const link = new URL(base);
+    if (!["http:", "https:"].includes(link.protocol) || ["0.0.0.0", "[::]", "undefined"].includes(link.hostname)) {
+        throw new Error("Configure APP_URL com o endereço público do Evolua.");
+    }
+    link.pathname = link.pathname.replace(/\/+$/, "") + "/cadastro.html";
+    link.search = "";
+    link.hash = "";
+    link.searchParams.set("code", codigo);
     await transporter.sendMail({
         from: process.env.EMAIL,
         to: email,
