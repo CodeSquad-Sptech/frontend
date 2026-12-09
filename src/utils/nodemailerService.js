@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
 });
 
 async function enviar(email, codigo) {
-    const endereco = `http://${process.env.APP_HOST}:${process.env.APP_PORT}`;
+    const endereco = process.env.APP_URL;
     const link = endereco + "/cadastro.html?code=" + encodeURIComponent(codigo);
     await transporter.sendMail({
         from: process.env.EMAIL,
